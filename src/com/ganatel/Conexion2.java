@@ -444,6 +444,10 @@ public class Conexion2 {
         return imagenEscalada;
     }
 
+    public Connection getCon() {
+    return con;
+}
+
 }
 
 //------------------------------------------------------------------------------
