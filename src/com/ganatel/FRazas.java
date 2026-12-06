@@ -4,7 +4,13 @@
  */
 package com.ganatel;
 
+import com.formdev.flatlaf.FlatDarculaLaf;
 import com.formdev.flatlaf.FlatDarkLaf;
+import com.formdev.flatlaf.FlatIntelliJLaf;
+import com.formdev.flatlaf.FlatLaf;
+import com.formdev.flatlaf.FlatLightLaf;
+import com.formdev.flatlaf.themes.FlatMacDarkLaf;
+import com.formdev.flatlaf.themes.FlatMacLightLaf;
 import java.sql.Connection;
 import javax.swing.JOptionPane;
 import javax.swing.UIManager;
@@ -85,14 +91,13 @@ public class FRazas extends javax.swing.JFrame {
 
         getContentPane().add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(30, 157, 490, 420));
 
-        jPanel1.setBackground(new java.awt.Color(102, 255, 255));
+        jPanel1.setBackground(new java.awt.Color(51, 51, 51));
         jPanel1.setForeground(new java.awt.Color(153, 204, 255));
 
         jLabel2.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         jLabel2.setForeground(new java.awt.Color(51, 51, 255));
         jLabel2.setText("Datos Principales");
 
-        jLabel3.setText("jLabel3");
         jLabel3.setBorder(javax.swing.BorderFactory.createTitledBorder(null, "ID de la raza", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 1, 14), new java.awt.Color(51, 51, 255))); // NOI18N
 
         jLabel4.setText("jLabel4");
@@ -269,7 +274,7 @@ public class FRazas extends javax.swing.JFrame {
         //</editor-fold>
 
         try {
-            UIManager.setLookAndFeel(new FlatDarkLaf()); //para que se vea mas bonito el codigo
+            UIManager.setLookAndFeel(new FlatMacDarkLaf()); //para que se vea mas bonito el codigo
         } catch (Exception e) {
             e.printStackTrace();
         }
