@@ -18,18 +18,7 @@ import java.sql.ResultSet;
 public class FAnimales extends javax.swing.JFrame {
 
     Conexion2 cnx;
-    /*String animales = "SELECT id_animal, numero_arete, nombre, sexo, raza, edad_meses, "
-                + "peso_actual, estado_reproductivo, arete_madre, arete_padre "
-                + "FROM vista_inventario_ganado WHERE id_rancho = 1 "
-                + "AND estado_reproductivo <> 'INACTIVO'";*/
-
-    String animales = "SELECT id_animal, numero_arete, nombre, raza, peso_actual, "
-            + "id_madre, arete_madre, nombre_madre, "
-            + "id_padre, arete_padre, nombre_padre "
-            + "FROM vista_inventario_ganado WHERE id_rancho = 1 "
-            + "AND estado_reproductivo <> 'INACTIVO'";
     
-
     //ImageIcon ganado;
     ImageIcon icono = new ImageIcon(getClass().getResource(""));
 
@@ -44,13 +33,43 @@ public class FAnimales extends javax.swing.JFrame {
 
         cnx = new Conexion2();
         if (cnx.conectar("localhost", "ganatel", "root", "") == 1) {
-            cnx.entablar(animales, jAnimales);
+            cnx.entablar(QuerisAnimales.todos, jAnimales);
+            cargarFiltros();
         } else {
             JOptionPane.showMessageDialog(this, "Error al conectar");
             System.exit(0);
         }
     }
 
+    private void cargarFiltros(){
+        cnx.seleccionar(QuerisAnimales.ranchos, cmbRancho);
+        cmbRancho.insertItemAt("Todos", 0);
+        cmbRancho.setSelectedIndex(0);
+        idRancho.setText("Todos");
+        cargarAretes(QuerisAnimales.aretes);
+    }
+    
+    private void cargarAretes(String consulta){
+        cmbArete.removeAllItems();
+        cnx.seleccionar(consulta, cmbArete);
+        cmbArete.insertItemAt("Todos", 0);
+        cmbArete.setSelectedIndex(0);
+    }
+    
+    //Filtro para mostrar los animales de un cierto rancho
+    private void filtrarPorRancho(){
+        String seleccion = cmbRancho.getSelectedItem().toString();
+        idRancho.setText(seleccion);
+        
+        if (seleccion.equals("Todos")){
+            cnx.entablar(QuerisAnimales.todos, jAnimales);
+            cargarAretes(QuerisAnimales.aretes);
+        } else {
+            cnx.entablar(String.format(QuerisAnimales.por_rancho, seleccion), jAnimales);
+            cargarAretes(String.format(QuerisAnimales.aretes_rancho, seleccion));
+        }
+    }
+    
     private void mostrarFoto(int idAnimal) {
         jLabel2.setIcon(null);
         try (PreparedStatement ps = cnx.getCon().prepareStatement(
@@ -75,7 +94,14 @@ public class FAnimales extends javax.swing.JFrame {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
+        jPanel1 = new javax.swing.JPanel();
         jLabel1 = new javax.swing.JLabel();
+        jLabel3 = new javax.swing.JLabel();
+        idRancho = new javax.swing.JLabel();
+        cmbRancho = new javax.swing.JComboBox<>();
+        cmbArete = new javax.swing.JComboBox<>();
+        jButton4 = new javax.swing.JButton();
+        jButton5 = new javax.swing.JButton();
         jButton1 = new javax.swing.JButton();
         jButton2 = new javax.swing.JButton();
         jButton3 = new javax.swing.JButton();
@@ -87,35 +113,65 @@ public class FAnimales extends javax.swing.JFrame {
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         getContentPane().setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
-        jLabel1.setFont(new java.awt.Font("Segoe UI", 1, 36)); // NOI18N
-        jLabel1.setForeground(new java.awt.Color(255, 0, 0));
-        jLabel1.setText("A N I M A L E S");
-        getContentPane().add(jLabel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(230, 0, 300, 40));
+        jPanel1.setBackground(new java.awt.Color(255, 51, 51));
+        jPanel1.setBorder(javax.swing.BorderFactory.createTitledBorder(null, "Panel Principal", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 1, 14))); // NOI18N
+        jPanel1.setForeground(new java.awt.Color(0, 102, 255));
+        jPanel1.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+
+        jLabel1.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        jLabel1.setForeground(new java.awt.Color(255, 255, 255));
+        jLabel1.setText("Control de Inventario");
+        jPanel1.add(jLabel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(30, 40, 200, 30));
+
+        jLabel3.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+        jLabel3.setForeground(new java.awt.Color(255, 255, 255));
+        jLabel3.setText("Rancho:");
+        jPanel1.add(jLabel3, new org.netbeans.lib.awtextra.AbsoluteConstraints(892, 47, 67, -1));
+
+        idRancho.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+        jPanel1.add(idRancho, new org.netbeans.lib.awtextra.AbsoluteConstraints(960, 50, 58, 24));
+
+        cmbRancho.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "1", "2", "3", "4", "5" }));
+        jPanel1.add(cmbRancho, new org.netbeans.lib.awtextra.AbsoluteConstraints(360, 20, 106, 47));
+
+        jPanel1.add(cmbArete, new org.netbeans.lib.awtextra.AbsoluteConstraints(620, 20, 100, 43));
+
+        jButton4.setIcon(new javax.swing.ImageIcon(getClass().getResource("/com/ganatel/IconosBrayan/rancho1.png"))); // NOI18N
+        jButton4.setBorder(javax.swing.BorderFactory.createTitledBorder("R A N C H O"));
+        jButton4.addActionListener(this::jButton4ActionPerformed);
+        jPanel1.add(jButton4, new org.netbeans.lib.awtextra.AbsoluteConstraints(470, 20, 100, 70));
+
+        jButton5.setIcon(new javax.swing.ImageIcon(getClass().getResource("/com/ganatel/IconosBrayan/filtro.png"))); // NOI18N
+        jButton5.setBorder(javax.swing.BorderFactory.createTitledBorder("F I L T R O"));
+        jButton5.addActionListener(this::jButton5ActionPerformed);
+        jPanel1.add(jButton5, new org.netbeans.lib.awtextra.AbsoluteConstraints(730, 10, 90, 80));
+
+        getContentPane().add(jPanel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 1050, 100));
 
         jButton1.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         jButton1.setForeground(new java.awt.Color(0, 153, 0));
         jButton1.setText("R E G I S T R O");
         jButton1.addActionListener(this::jButton1ActionPerformed);
-        getContentPane().add(jButton1, new org.netbeans.lib.awtextra.AbsoluteConstraints(60, 90, 140, 40));
+        getContentPane().add(jButton1, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 140, 140, 40));
 
         jButton2.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         jButton2.setForeground(new java.awt.Color(204, 204, 0));
         jButton2.setText("Actualizar Informacion");
         jButton2.addActionListener(this::jButton2ActionPerformed);
-        getContentPane().add(jButton2, new org.netbeans.lib.awtextra.AbsoluteConstraints(230, 90, 210, 40));
+        getContentPane().add(jButton2, new org.netbeans.lib.awtextra.AbsoluteConstraints(210, 140, 210, 40));
 
         jButton3.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         jButton3.setForeground(new java.awt.Color(255, 0, 0));
         jButton3.setText("B O R R A R");
-        getContentPane().add(jButton3, new org.netbeans.lib.awtextra.AbsoluteConstraints(470, 90, 140, 40));
+        getContentPane().add(jButton3, new org.netbeans.lib.awtextra.AbsoluteConstraints(450, 140, 140, 40));
 
         jLabel2.setBackground(new java.awt.Color(255, 0, 51));
         jLabel2.setIcon(new javax.swing.ImageIcon(getClass().getResource("/com/ganatel/IconosBrayan/vaca2.png"))); // NOI18N
         jLabel2.setBorder(javax.swing.BorderFactory.createTitledBorder(null, "Imagen del animal", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 1, 14), new java.awt.Color(204, 0, 0))); // NOI18N
-        getContentPane().add(jLabel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(660, 0, 170, 180));
+        getContentPane().add(jLabel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(670, 100, 170, 180));
 
         jlImg.setIcon(new javax.swing.ImageIcon(getClass().getResource("/com/ganatel/IconosBrayan/fondoV2.jpg"))); // NOI18N
-        getContentPane().add(jlImg, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 1050, 180));
+        getContentPane().add(jlImg, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 100, 1050, 190));
 
         jAnimales.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
@@ -135,7 +191,7 @@ public class FAnimales extends javax.swing.JFrame {
         });
         jScrollPane1.setViewportView(jAnimales);
 
-        getContentPane().add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 180, 1050, -1));
+        getContentPane().add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 297, 1050, 430));
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
@@ -166,6 +222,19 @@ public class FAnimales extends javax.swing.JFrame {
         this.dispose();
         
     }//GEN-LAST:event_jButton2ActionPerformed
+
+    private void jButton4ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton4ActionPerformed
+       filtrarPorRancho();
+    }//GEN-LAST:event_jButton4ActionPerformed
+
+    private void jButton5ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton5ActionPerformed
+        String arete = cmbArete.getSelectedItem().toString();
+        if (arete.equals("Todos")){
+            filtrarPorRancho();
+        } else {
+            cnx.entablar(String.format(QuerisAnimales.por_arete, arete), jAnimales);
+        }
+    }//GEN-LAST:event_jButton5ActionPerformed
 
     /**
      * @param args the command line arguments
@@ -199,12 +268,19 @@ public class FAnimales extends javax.swing.JFrame {
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JComboBox<String> cmbArete;
+    private javax.swing.JComboBox<String> cmbRancho;
+    private javax.swing.JLabel idRancho;
     private javax.swing.JTable jAnimales;
     private javax.swing.JButton jButton1;
     private javax.swing.JButton jButton2;
     private javax.swing.JButton jButton3;
+    private javax.swing.JButton jButton4;
+    private javax.swing.JButton jButton5;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel2;
+    private javax.swing.JLabel jLabel3;
+    private javax.swing.JPanel jPanel1;
     private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JLabel jlImg;
     // End of variables declaration//GEN-END:variables
