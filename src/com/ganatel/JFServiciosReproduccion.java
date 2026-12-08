@@ -1,20 +1,69 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
- */
 package com.ganatel;
+//Lalo_p
 
-/**
- *
- * @author lalo_
- */
+import java.awt.Color;
+import java.sql.Timestamp;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import javax.swing.JOptionPane;
+import javax.swing.table.DefaultTableModel;
+
 public class JFServiciosReproduccion extends javax.swing.JFrame {
 
-    /**
-     * Creates new form JFServiciosReproduccion
-     */
+    Conexion2 cnx = new Conexion2();
+    String sql = "SELECT id_rancho, id_servicio, arete_hembra, nombre_hembra, tipo_servicio, arete_semental,"
+            + " nombre_semental, codigo_pajilla, fecha_servicio,ultimo_diagnostico, fecha_probable_parto, observaciones "
+            + "FROM vw_seguimiento_reproductivo "
+            + "ORDER BY fecha_servicio DESC";
+
+    String servicios = "SELECT id_servicio, id_hembra, id_semental, tipo_servicio, codigo_pajilla, fecha_servicio, observaciones FROM servicios ORDER BY id_servicio";
+    
     public JFServiciosReproduccion() {
         initComponents();
+        setTitle("SERVICIOS DE REPRODUCCION");
+        setSize(850, 820);
+        setLocationRelativeTo(null);
+        getContentPane().setBackground(Color.decode("#262840"));
+        //ponga fecha atual en el spiner
+        SFecha.setModel(new javax.swing.SpinnerDateModel());
+        SFecha.setEditor(new javax.swing.JSpinner.DateEditor(SFecha, "yyyy-MM-dd"));
+
+        if (cnx.conectar("localhost", "ganatel", "root", "") == 1) {
+            cnx.entablar(servicios, TServiciosR,10, 15, 15, 30, 20, 20, 40);
+            cnx.seleccionar("SELECT id_animal FROM animales WHERE sexo = 'HEMBRA' && estado_reproductivo IN ('VACIA', 'LACTANDO')", CBHembraD);
+            cnx.seleccionar("SELECT id_animal FROM animales WHERE sexo = 'MACHO' && estado_reproductivo = 'SEMENTAL'", CBSemental);
+        } else {
+            JOptionPane.showMessageDialog(this, "Sin acceso a la BD");
+            System.exit(0);
+        }
+
+        TFCpajilla.setEnabled(false);
+        BEliminar.setEnabled(false);
+        BActualizar.setEnabled(false);
+
+    }
+    
+    public void limpiar() {
+        // CBs estado inicial
+        if (CBHembraD.getItemCount() > 0) {
+            CBHembraD.setSelectedIndex(0);
+        }
+        CBTipoS.setSelectedIndex(0); // Regresa a MONTA_NATURAL 
+        if (CBSemental.getItemCount() > 0) {
+            CBSemental.setSelectedIndex(0);
+        }
+        CBSemental.setEnabled(true);
+
+        // TF estados inicial
+        TFCpajilla.setText("");
+        TFCpajilla.setEnabled(false);
+
+        // Spiner actualizado nueva fecha y observaciones 
+        SFecha.setValue(new Date());
+        TAObservaciones.setText("");
+
+        // deseleccionar la fila 
+        TServiciosR.clearSelection();
     }
 
     /**
@@ -26,21 +75,338 @@ public class JFServiciosReproduccion extends javax.swing.JFrame {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
-        setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+        jPanel1 = new javax.swing.JPanel();
+        jLabel1 = new javax.swing.JLabel();
+        jPanel2 = new javax.swing.JPanel();
+        CBHembraD = new javax.swing.JComboBox<>();
+        CBTipoS = new javax.swing.JComboBox<>();
+        jLabel2 = new javax.swing.JLabel();
+        jLabel3 = new javax.swing.JLabel();
+        jLabel4 = new javax.swing.JLabel();
+        CBSemental = new javax.swing.JComboBox<>();
+        jLabel5 = new javax.swing.JLabel();
+        TFCpajilla = new javax.swing.JTextField();
+        jLabel6 = new javax.swing.JLabel();
+        SFecha = new javax.swing.JSpinner();
+        jScrollPane1 = new javax.swing.JScrollPane();
+        TAObservaciones = new javax.swing.JTextArea();
+        jLabel7 = new javax.swing.JLabel();
+        BDiagnosticar = new javax.swing.JButton();
+        BRegistrar = new javax.swing.JButton();
+        BActualizar = new javax.swing.JButton();
+        BEliminar = new javax.swing.JButton();
+        jScrollPane2 = new javax.swing.JScrollPane();
+        TServiciosR = new javax.swing.JTable();
 
-        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
-        getContentPane().setLayout(layout);
-        layout.setHorizontalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 400, Short.MAX_VALUE)
+        setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+        getContentPane().setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+
+        jPanel1.setBackground(new java.awt.Color(204, 204, 255));
+        jPanel1.setForeground(new java.awt.Color(0, 0, 0));
+
+        jLabel1.setFont(new java.awt.Font("Times New Roman", 1, 24)); // NOI18N
+        jLabel1.setForeground(new java.awt.Color(0, 0, 0));
+        jLabel1.setText("SERVICIOS DE REPRODUCCIÓN");
+
+        javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
+        jPanel1.setLayout(jPanel1Layout);
+        jPanel1Layout.setHorizontalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel1Layout.createSequentialGroup()
+                .addGap(214, 214, 214)
+                .addComponent(jLabel1, javax.swing.GroupLayout.PREFERRED_SIZE, 396, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(250, Short.MAX_VALUE))
         );
-        layout.setVerticalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 300, Short.MAX_VALUE)
+        jPanel1Layout.setVerticalGroup(
+            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(jLabel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addContainerGap())
         );
+
+        getContentPane().add(jPanel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 860, 50));
+
+        jPanel2.setBackground(new java.awt.Color(204, 255, 204));
+        jPanel2.setForeground(new java.awt.Color(0, 0, 0));
+        jPanel2.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+
+        CBHembraD.setFont(new java.awt.Font("Times New Roman", 1, 12)); // NOI18N
+        CBHembraD.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Vacia", "Lactando" }));
+        jPanel2.add(CBHembraD, new org.netbeans.lib.awtextra.AbsoluteConstraints(130, 30, 210, -1));
+
+        CBTipoS.setFont(new java.awt.Font("Times New Roman", 1, 12)); // NOI18N
+        CBTipoS.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "MONTA_NATURAL", "INSEMINACION_ARTIFICIAL" }));
+        CBTipoS.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                CBTipoSActionPerformed(evt);
+            }
+        });
+        jPanel2.add(CBTipoS, new org.netbeans.lib.awtextra.AbsoluteConstraints(130, 80, 210, -1));
+
+        jLabel2.setFont(new java.awt.Font("Times New Roman", 1, 12)); // NOI18N
+        jLabel2.setForeground(new java.awt.Color(0, 0, 0));
+        jLabel2.setText("Hembra Disponible:");
+        jPanel2.add(jLabel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(130, 10, 110, -1));
+
+        jLabel3.setFont(new java.awt.Font("Times New Roman", 1, 12)); // NOI18N
+        jLabel3.setForeground(new java.awt.Color(0, 0, 0));
+        jLabel3.setText("Tipo de Servicio:");
+        jPanel2.add(jLabel3, new org.netbeans.lib.awtextra.AbsoluteConstraints(130, 60, 120, -1));
+
+        jLabel4.setFont(new java.awt.Font("Times New Roman", 1, 12)); // NOI18N
+        jLabel4.setForeground(new java.awt.Color(0, 0, 0));
+        jLabel4.setText("Semental:");
+        jPanel2.add(jLabel4, new org.netbeans.lib.awtextra.AbsoluteConstraints(130, 110, -1, -1));
+
+        CBSemental.setFont(new java.awt.Font("Times New Roman", 1, 12)); // NOI18N
+        CBSemental.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
+        jPanel2.add(CBSemental, new org.netbeans.lib.awtextra.AbsoluteConstraints(130, 130, 210, -1));
+
+        jLabel5.setFont(new java.awt.Font("Times New Roman", 1, 12)); // NOI18N
+        jLabel5.setForeground(new java.awt.Color(0, 0, 0));
+        jLabel5.setText("Codigo Pajilla:");
+        jPanel2.add(jLabel5, new org.netbeans.lib.awtextra.AbsoluteConstraints(450, 10, -1, -1));
+
+        TFCpajilla.setFont(new java.awt.Font("Times New Roman", 1, 12)); // NOI18N
+        jPanel2.add(TFCpajilla, new org.netbeans.lib.awtextra.AbsoluteConstraints(450, 30, 200, 30));
+
+        jLabel6.setFont(new java.awt.Font("Times New Roman", 1, 12)); // NOI18N
+        jLabel6.setForeground(new java.awt.Color(0, 0, 0));
+        jLabel6.setText("Fecha de Servicio:");
+        jPanel2.add(jLabel6, new org.netbeans.lib.awtextra.AbsoluteConstraints(450, 70, -1, -1));
+        jPanel2.add(SFecha, new org.netbeans.lib.awtextra.AbsoluteConstraints(450, 90, 200, -1));
+
+        TAObservaciones.setColumns(20);
+        TAObservaciones.setFont(new java.awt.Font("Times New Roman", 1, 12)); // NOI18N
+        TAObservaciones.setForeground(new java.awt.Color(0, 0, 0));
+        TAObservaciones.setRows(5);
+        jScrollPane1.setViewportView(TAObservaciones);
+
+        jPanel2.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(450, 140, -1, -1));
+
+        jLabel7.setFont(new java.awt.Font("Times New Roman", 1, 12)); // NOI18N
+        jLabel7.setForeground(new java.awt.Color(0, 0, 0));
+        jLabel7.setText("Observaciones:");
+        jPanel2.add(jLabel7, new org.netbeans.lib.awtextra.AbsoluteConstraints(450, 120, -1, -1));
+
+        BDiagnosticar.setText("Diagnosticar");
+        jPanel2.add(BDiagnosticar, new org.netbeans.lib.awtextra.AbsoluteConstraints(610, 270, 110, 30));
+
+        BRegistrar.setText("Registrar");
+        BRegistrar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BRegistrarActionPerformed(evt);
+            }
+        });
+        jPanel2.add(BRegistrar, new org.netbeans.lib.awtextra.AbsoluteConstraints(70, 260, 110, 50));
+
+        BActualizar.setText("Actualizar");
+        BActualizar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BActualizarActionPerformed(evt);
+            }
+        });
+        jPanel2.add(BActualizar, new org.netbeans.lib.awtextra.AbsoluteConstraints(230, 260, 110, 50));
+
+        BEliminar.setText("Eliminar");
+        BEliminar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BEliminarActionPerformed(evt);
+            }
+        });
+        jPanel2.add(BEliminar, new org.netbeans.lib.awtextra.AbsoluteConstraints(390, 260, 110, 50));
+
+        getContentPane().add(jPanel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(30, 60, 780, 350));
+
+        TServiciosR.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+                {null, null, null, null},
+                {null, null, null, null},
+                {null, null, null, null},
+                {null, null, null, null}
+            },
+            new String [] {
+                "Title 1", "Title 2", "Title 3", "Title 4"
+            }
+        ));
+        TServiciosR.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mousePressed(java.awt.event.MouseEvent evt) {
+                TServiciosRMousePressed(evt);
+            }
+        });
+        jScrollPane2.setViewportView(TServiciosR);
+
+        getContentPane().add(jScrollPane2, new org.netbeans.lib.awtextra.AbsoluteConstraints(33, 420, 780, -1));
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
+
+    private void BRegistrarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BRegistrarActionPerformed
+        try {
+            Date fechaselec = (Date) SFecha.getValue();
+            Timestamp timesql = new Timestamp(fechaselec.getTime());
+            // Si hay semental seleccionado toma su texto, si no (index -1) queda en null
+            String semental = null;
+            if (CBSemental.getSelectedItem() != null) {
+                semental = CBSemental.getSelectedItem().toString();
+            }
+            Object[] res = cnx.ejecutarCRUD(
+                    "sp_registrar_servicio",
+                    new Object[]{
+                        "I",
+                        null,
+                        CBHembraD.getSelectedItem().toString(),
+                        semental,
+                        CBTipoS.getSelectedItem().toString(),
+                        TFCpajilla.getText(),
+                        timesql,
+                        3,
+                        TAObservaciones.getText()
+
+                    }
+            );
+            JOptionPane.showMessageDialog(this, "Estado:" + res[0] + "\n Mensaje: " + res[1]);
+            if (Integer.parseInt(res[0].toString()) == 1) {
+                limpiar();
+                cnx.entablar(servicios, TServiciosR);
+                // Volver a cargar hembras disponibles porque la recién servida ya pasó a 'SERVIDA'
+                CBHembraD.removeAllItems();
+                cnx.seleccionar("SELECT id_animal FROM animales WHERE sexo = 'HEMBRA' AND estado_reproductivo IN ('VACIA', 'LACTANDO')", CBHembraD);
+            }
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Error al Insertar");
+        }
+        
+    }//GEN-LAST:event_BRegistrarActionPerformed
+
+    private void CBTipoSActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_CBTipoSActionPerformed
+        String tipo = CBTipoS.getSelectedItem().toString();
+
+        if (tipo.equals("INSEMINACION_ARTIFICIAL")) {
+            CBSemental.setEnabled(false);   
+            CBSemental.setSelectedIndex(-1);//dato nulo
+            TFCpajilla.setEnabled(true);    
+        } else {
+            cnx.seleccionar("SELECT id_animal FROM animales WHERE sexo = 'MACHO' && estado_reproductivo = 'SEMENTAL'", CBSemental);
+            CBSemental.setEnabled(true);    
+            TFCpajilla.setEnabled(false);  
+            TFCpajilla.setText(null);    
+        }
+    }//GEN-LAST:event_CBTipoSActionPerformed
+
+    private void BActualizarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BActualizarActionPerformed
+        //validacion seleccionar fila a actualizar
+        int ren = TServiciosR.getSelectedRow();
+        if (ren < 0) {
+            JOptionPane.showMessageDialog(this, "Selecciona una fila de la tabla para actualizar.");
+            return;
+        }
+        try {
+            //obtener id
+            String idServicio = TServiciosR.getValueAt(ren, 0).toString();
+            Date fechaselec = (Date) SFecha.getValue();
+            Timestamp timesql = new Timestamp(fechaselec.getTime());
+ 
+            String semental = null;
+            if (CBSemental.getSelectedItem() != null) {
+                semental = CBSemental.getSelectedItem().toString();
+            }
+            Object[] res = cnx.ejecutarCRUD(
+                    "sp_registrar_servicio",
+                    new Object[]{
+                        "A",
+                        idServicio,
+                        null,
+                        semental,
+                        CBTipoS.getSelectedItem().toString(),
+                        TFCpajilla.getText(),
+                        timesql,
+                        3,
+                        TAObservaciones.getText()
+                    }
+            );
+            JOptionPane.showMessageDialog(this, "Estado:" + res[0] + "\n Mensaje: " + res[1]);
+            if (Integer.parseInt(res[0].toString()) == 1) {
+                limpiar();
+                cnx.entablar(servicios, TServiciosR);
+            }
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Error al Insertar");
+        }
+    }//GEN-LAST:event_BActualizarActionPerformed
+
+    private void TServiciosRMousePressed(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_TServiciosRMousePressed
+        int ren = TServiciosR.getSelectedRow();
+        DefaultTableModel modelo = (DefaultTableModel) TServiciosR.getModel();
+        
+        if (ren >= 0) {
+            CBHembraD.setSelectedItem(modelo.getValueAt(ren, 1).toString());
+            // e id_semental ---validar que no sea null
+            Object sem = modelo.getValueAt(ren, 2);
+            if (sem != null) {
+                CBSemental.setSelectedItem(sem.toString());
+            }
+            CBTipoS.setSelectedItem(modelo.getValueAt(ren, 3).toString());
+            //en codigo_pajilla --validar que no sea null
+            Object paj = modelo.getValueAt(ren, 4);
+            TFCpajilla.setText(paj != null ? paj.toString() : "");
+            
+            // en la fecha convertir la cadena string a date para el spiner
+            try {
+                String fechaTexto = modelo.getValueAt(ren, 5).toString();
+                Date fecha = new SimpleDateFormat("yyyy-MM-dd").parse(fechaTexto);
+                SFecha.setValue(fecha);
+            } catch (Exception e) {
+                SFecha.setValue(new Date());
+            }
+            //no es necesario esta obligado poner algo
+            TAObservaciones.setText(modelo.getValueAt(ren, 6).toString());
+        }
+        BRegistrar.setEnabled(false);
+        BEliminar.setEnabled(true);
+        BActualizar.setEnabled(true);
+    }//GEN-LAST:event_TServiciosRMousePressed
+
+    private void BEliminarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BEliminarActionPerformed
+        //validacion sleccionar fila
+        int ren = TServiciosR.getSelectedRow();
+        if (ren < 0) {
+            JOptionPane.showMessageDialog(this, "Selecciona una fila de la tabla para eliminar.");
+            return;
+        }
+        try {
+            String idServicio = TServiciosR.getValueAt(ren, 0).toString();
+            Date fechaselec = (Date) SFecha.getValue();
+            Timestamp timesql = new Timestamp(fechaselec.getTime());
+ 
+            String semental = null;
+            if (CBSemental.getSelectedItem() != null) {
+                semental = CBSemental.getSelectedItem().toString();
+            }
+            Object[] res = cnx.ejecutarCRUD(
+                    "sp_registrar_servicio",
+                    new Object[]{
+                        "I",
+                        idServicio,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null
+                    }
+            );
+            JOptionPane.showMessageDialog(this, "Estado:" + res[0] + "\n Mensaje: " + res[1]);
+            if (Integer.parseInt(res[0].toString()) == 1) {
+                limpiar();
+                cnx.entablar(servicios, TServiciosR);
+            }
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Error al Insertar");
+        }
+    }//GEN-LAST:event_BEliminarActionPerformed
 
     /**
      * @param args the command line arguments
@@ -78,5 +444,27 @@ public class JFServiciosReproduccion extends javax.swing.JFrame {
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton BActualizar;
+    private javax.swing.JButton BDiagnosticar;
+    private javax.swing.JButton BEliminar;
+    private javax.swing.JButton BRegistrar;
+    private javax.swing.JComboBox<String> CBHembraD;
+    private javax.swing.JComboBox<String> CBSemental;
+    private javax.swing.JComboBox<String> CBTipoS;
+    private javax.swing.JSpinner SFecha;
+    private javax.swing.JTextArea TAObservaciones;
+    private javax.swing.JTextField TFCpajilla;
+    private javax.swing.JTable TServiciosR;
+    private javax.swing.JLabel jLabel1;
+    private javax.swing.JLabel jLabel2;
+    private javax.swing.JLabel jLabel3;
+    private javax.swing.JLabel jLabel4;
+    private javax.swing.JLabel jLabel5;
+    private javax.swing.JLabel jLabel6;
+    private javax.swing.JLabel jLabel7;
+    private javax.swing.JPanel jPanel1;
+    private javax.swing.JPanel jPanel2;
+    private javax.swing.JScrollPane jScrollPane1;
+    private javax.swing.JScrollPane jScrollPane2;
     // End of variables declaration//GEN-END:variables
 }
