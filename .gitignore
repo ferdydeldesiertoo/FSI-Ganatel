@@ -1,2 +1,4 @@
 .idea/
-/build/
+nbproject/private/
+build/
+dist/
