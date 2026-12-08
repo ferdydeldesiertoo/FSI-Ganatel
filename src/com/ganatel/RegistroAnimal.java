@@ -151,7 +151,7 @@ public class RegistroAnimal extends javax.swing.JFrame {
 
         jLabel2.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         jLabel2.setText("Sexo");
-        getContentPane().add(jLabel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(270, 100, 80, 30));
+        getContentPane().add(jLabel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(280, 100, 80, 30));
 
         jLabel4.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         jLabel4.setText("Raza");
@@ -271,7 +271,11 @@ public class RegistroAnimal extends javax.swing.JFrame {
         btnCancel.setText("CANCEL");
         btnCancel.addActionListener(this::btnCancelActionPerformed);
         getContentPane().add(btnCancel, new org.netbeans.lib.awtextra.AbsoluteConstraints(410, 550, -1, -1));
+
+        TIdPadre.setEditable(false);
         getContentPane().add(TIdPadre, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 380, -1, -1));
+
+        TIdMadre.setEditable(false);
         getContentPane().add(TIdMadre, new org.netbeans.lib.awtextra.AbsoluteConstraints(410, 380, -1, -1));
 
         pack();
@@ -347,7 +351,7 @@ public class RegistroAnimal extends javax.swing.JFrame {
         //llamar al procedimiento
         try {
             FileInputStream foto = (fotoArchivo == null) ? null : new FileInputStream(fotoArchivo);
-            Object[] r = cnx.ejecutarCRUD("procedimiento_registrar_animal", new Object[]{
+            Object[] r = cnx.ejecutarCRUD("proceso_registrar_animal", new Object[]{
             idRancho, idRaza, idMadre, idPadre, arete, nombre.isEmpty() ? null : nombre,
                 cmbSexo.getSelectedItem().toString(), fecha, peso, 
                 cmbEstado.getSelectedItem().toString(), foto
