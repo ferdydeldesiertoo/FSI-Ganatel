@@ -430,6 +430,30 @@ public class Conexion2 {
         return res;
     }
 
+    public byte[] imagenABytes(ImageIcon icon) {
+        if (icon == null) return null;
+
+        try {
+            java.awt.Image image = icon.getImage();
+            java.awt.image.BufferedImage bufferedImage = new java.awt.image.BufferedImage(
+                    icon.getIconWidth(),
+                    icon.getIconHeight(),
+                    java.awt.image.BufferedImage.TYPE_INT_RGB
+            );
+
+            java.awt.Graphics2D g = bufferedImage.createGraphics();
+            g.drawImage(image, 0, 0, null);
+            g.dispose();
+
+            java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+            javax.imageio.ImageIO.write(bufferedImage, "png", baos);
+            return baos.toByteArray();
+        } catch (Exception e) {
+            System.out.println("Error al convertir imagen a bytes: " + e.getMessage());
+            return null;
+        }
+    }
+
     //--------------------------------------------------------------------------
     //-------- cambia el tamaño de una imagen
     //--------------------------------------------------------------------------

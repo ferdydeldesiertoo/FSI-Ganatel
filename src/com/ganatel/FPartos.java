@@ -6,13 +6,10 @@ package com.ganatel;
 
 import com.formdev.flatlaf.FlatLightLaf;
 import java.awt.Color;
-import java.io.FileInputStream;
 import java.time.LocalDate;
-import javax.swing.ImageIcon;
-import javax.swing.JFileChooser;
-import javax.swing.JOptionPane;
-import javax.swing.UIManager;
+import javax.swing.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
+
 import raven.datetime.DatePicker;
 
 /**
@@ -27,6 +24,10 @@ public class FPartos extends javax.swing.JFrame {
     private int idRanchoActual;
     private int idVeterinarioActual = 4;
     private ImageIcon fotoCriaSeleccionada = null;
+    private int idPartoSeleccionado = 0;
+    private int idCriaSeleccionada = 0;
+    private int idAnimalCria = 0;
+    private JComponent[] camposValidar;
 
     /**
      * Creates new form FPartos
@@ -35,6 +36,16 @@ public class FPartos extends javax.swing.JFrame {
         initComponents();
         setLocationRelativeTo(null);
         setTitle("Gestión de Partos");
+        
+        camposValidar = new JComponent[]{
+                comboBoxHembra,
+                formattedFecha,
+                comboBoxTipo,
+                comboBoxSexo,
+                comboBoxEstado,
+                textFieldPeso,
+                textFieldArete
+        };
 
         cnx = new Conexion2();
         if (cnx.conectar("localhost", "ganatel", "root", "") == 1) {
@@ -47,8 +58,10 @@ public class FPartos extends javax.swing.JFrame {
 
         cargarServiciosPendientes();
         configurarCalendario();
+        configurarTabla();
+        
     }
-    
+
     private void configurarCalendario() {
         datePicker = new DatePicker();
         datePicker.setColor(new Color(30, 77, 43));
@@ -58,6 +71,76 @@ public class FPartos extends javax.swing.JFrame {
         datePicker.setDateSelectionAble(date -> !date.isAfter(LocalDate.now()));
         datePicker.setEditor(formattedFecha);
         datePicker.setSelectedDate(LocalDate.now());
+    }
+
+    public boolean validarCampos() {
+        boolean esValido = true;
+
+        for (JComponent component : camposValidar) {
+            boolean esCampoValido = true;
+            String errorMessage = "";
+
+            // Si está deshabilitado limpiar y saltar
+            if (!component.isEnabled()) {
+                component.putClientProperty("JComponent.outline", null);
+                component.setToolTipText(null);
+                continue;
+            }
+
+            if (component instanceof JTextField textField) {
+                String text = textField.getText().trim();
+
+                if (component == formattedFecha) {
+                    if (datePicker.getSelectedDate() == null || text.isEmpty()) {
+                        esCampoValido = false;
+                        errorMessage = "Seleccione una fecha válida en el calendario";
+                    }
+                } else if (text.isEmpty()) {
+                    esCampoValido = false;
+                    errorMessage = "Este campo es obligatorio";
+                } else if (component == textFieldPeso) {
+                    try {
+                        double peso = Double.parseDouble(text);
+                        if (peso <= 0 || peso > 100) {
+                            esCampoValido = false;
+                            errorMessage = "El peso debe ser mayor a 0 y menor a 100 kg";
+                        }
+                    } catch (NumberFormatException e) {
+                        esCampoValido = false;
+                        errorMessage = "Ingrese un número válido (ej. 34.5)";
+                    }
+                }
+            } else if (component instanceof JComboBox<?> comboBox) {
+                if (comboBox.getSelectedItem() == null) {
+                    esCampoValido = false;
+                    errorMessage = "Seleccione una opción";
+                }
+            }
+
+            if (esCampoValido) {
+                component.putClientProperty("JComponent.outline", null);
+                component.setToolTipText(null);
+            } else {
+                component.putClientProperty("JComponent.outline", "error");
+                component.setToolTipText(errorMessage);
+                esValido = false;
+            }
+        }
+        return esValido;
+    }
+
+    private void configurarTabla() {
+        tableCrias.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
+        tableCrias.setRowSelectionAllowed(true);
+        tableCrias.setColumnSelectionAllowed(false);
+
+        jScrollPane1.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                limpiarCampos();
+                buttonParto.setText("Registrar Parto");
+            }
+        });
     }
 
     private void cargarServiciosPendientes() {
@@ -88,13 +171,122 @@ public class FPartos extends javax.swing.JFrame {
     }
 
     private void cargarTablaPartos() {
-        String sql = "SELECT id_parto AS 'ID Parto', id_cria AS 'ID Cría', fecha_parto AS 'Fecha', "
+        String sql = "SELECT id_parto AS 'ID Parto', id_cria AS 'ID Cría', id_animal_cria AS 'ID Animal', fecha_parto AS 'Fecha', "
                 + "arete_madre AS 'Madre', tipo_parto AS 'Tipo', sexo_cria AS 'Sexo Cría', "
                 + "peso_nacer AS 'Peso (kg)', estado_nacimiento AS 'Estado', veterinario AS 'Veterinario' "
                 + "FROM historial_partos_crias "
                 + "WHERE id_rancho = " + idRanchoActual + " ORDER BY fecha_parto DESC";
 
         cnx.entablar(sql, tableCrias);
+    }
+
+    private void cargarFotosFamilia(int idMadre, int idPadre, int idCria) {
+        labelFotoMadre.setIcon(null);
+        labelFotoMadre.setText("Sin foto Madre");
+        labelFotoPadre.setIcon(null);
+        labelFotoPadre.setText(idPadre == 0 ? "Inseminación" : "Sin foto Padre");
+        labelFotoCria.setIcon(null);
+        labelFotoCria.setText("Sin foto Cría");
+
+        String sql = "SELECT id_animal, foto FROM animales WHERE id_animal IN (" + idMadre + ", " + idPadre + ", " + idCria + ")";
+
+        try (java.sql.Statement st = cnx.getCon().createStatement(); java.sql.ResultSet rs = st.executeQuery(sql)) {
+
+            while (rs.next()) {
+                int id = rs.getInt("id_animal");
+                byte[] bytes = rs.getBytes("foto");
+                if (bytes == null || bytes.length == 0) {
+                    continue;
+                }
+
+                ImageIcon escalada = new ImageIcon(
+                        Conexion2.escalarImagen(new ImageIcon(bytes).getImage(), 146, 114)
+                );
+
+                if (id == idMadre) {
+                    labelFotoMadre.setText("");
+                    labelFotoMadre.setIcon(escalada);
+                } else if (id == idPadre) {
+                    labelFotoPadre.setText("");
+                    labelFotoPadre.setIcon(escalada);
+                } else if (id == idCria) {
+                    labelFotoCria.setText("");
+                    labelFotoCria.setIcon(escalada);
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("Error al cargar fotos: " + e.getMessage());
+        }
+    }
+
+    private int registrarParto() {
+        try {
+            String itemServicio = comboBoxHembra.getSelectedItem().toString();
+            int idServicio = Integer.parseInt(itemServicio.split(" - ")[0]);
+
+            LocalDate fechaParto = datePicker.getSelectedDate();
+            String tipoParto = comboBoxTipo.getSelectedItem().toString();
+            String observaciones = textAreaObservaciones.getText().trim();
+            String sexoCria = comboBoxSexo.getSelectedItem().toString();
+            double pesoNacer = Double.parseDouble(textFieldPeso.getText().trim());
+            String nombreCria = textFieldNombre.getText().trim();
+            String estadoNac = comboBoxEstado.getSelectedItem().toString();
+            String areteCria = textFieldArete.getText().trim();
+
+            byte[] bytesFoto = null;
+            if (fotoCriaSeleccionada != null) {
+                bytesFoto = cnx.imagenABytes(fotoCriaSeleccionada);
+            }
+
+            Object[] parametros = {
+                    "I",
+                    0, //id autoincremental
+                    idServicio,
+                    fechaParto,
+                    tipoParto,
+                    idVeterinarioActual,
+                    observaciones,
+                    sexoCria,
+                    pesoNacer,
+                    estadoNac,
+                    areteCria,
+                    nombreCria,
+                    bytesFoto
+            };
+
+            Object[] resultado = cnx.ejecutarCRUD("gestionar_parto", parametros);
+            int estado = (int) resultado[0];
+            String mensaje = (String) resultado[1];
+
+            if (estado == 0) {
+                JOptionPane.showMessageDialog(this, mensaje);
+            }
+
+            return estado;
+
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "El peso debe ser un número válido (ej. 34.5).");
+        }
+
+        return 0;
+    }
+
+    private int actualizarParto() {
+        Object[] parametros = {
+                "U", idPartoSeleccionado, 0, datePicker.getSelectedDate(),
+                comboBoxTipo.getSelectedItem().toString(), 0,
+                textAreaObservaciones.getText().trim(), comboBoxSexo.getSelectedItem().toString(),
+                Double.parseDouble(textFieldPeso.getText().trim()), null, null, null, null
+        };
+        Object[] resultado = cnx.ejecutarCRUD("gestionar_parto", parametros);
+        int estado = (int) resultado[0];
+        String mensaje = (String) resultado[1];
+
+        if (estado == 0) {
+            JOptionPane.showMessageDialog(this, mensaje);
+        }
+
+        return estado;
     }
 
     /**
@@ -133,12 +325,13 @@ public class FPartos extends javax.swing.JFrame {
         jPanel2 = new javax.swing.JPanel();
         jScrollPane1 = new javax.swing.JScrollPane();
         tableCrias = new javax.swing.JTable();
-        jLabel1 = new javax.swing.JLabel();
-        jLabel2 = new javax.swing.JLabel();
-        jLabel3 = new javax.swing.JLabel();
+        labelFotoPadre = new javax.swing.JLabel();
+        labelFotoMadre = new javax.swing.JLabel();
+        labelFotoCria = new javax.swing.JLabel();
         jLabel15 = new javax.swing.JLabel();
         comboBoxRancho = new javax.swing.JComboBox<>();
         buttonParto = new javax.swing.JButton();
+        buttonEliminarParto = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
 
@@ -175,7 +368,10 @@ public class FPartos extends javax.swing.JFrame {
 
         jLabel14.setText("Nombre Cría");
 
+        labelFoto.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         labelFoto.setText("Foto");
+        labelFoto.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
+        labelFoto.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         labelFoto.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
                 labelFotoMouseClicked(evt);
@@ -324,43 +520,52 @@ public class FPartos extends javax.swing.JFrame {
                 "Title 1", "Title 2", "Title 3", "Title 4"
             }
         ));
+        tableCrias.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                tableCriasMouseClicked(evt);
+            }
+        });
         jScrollPane1.setViewportView(tableCrias);
 
-        jLabel1.setText("jLabel1");
+        labelFotoPadre.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        labelFotoPadre.setText("Foto Padre");
+        labelFotoPadre.setBorder(new javax.swing.border.LineBorder(new java.awt.Color(0, 0, 0), 1, true));
 
-        jLabel2.setText("jLabel1");
+        labelFotoMadre.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        labelFotoMadre.setText("Foto Madre");
+        labelFotoMadre.setBorder(new javax.swing.border.LineBorder(new java.awt.Color(0, 0, 0), 1, true));
 
-        jLabel3.setText("jLabel1");
+        labelFotoCria.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        labelFotoCria.setText("Foto Cria");
+        labelFotoCria.setBorder(new javax.swing.border.LineBorder(new java.awt.Color(0, 0, 0), 1, true));
 
         javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);
         jPanel2.setLayout(jPanel2Layout);
         jPanel2Layout.setHorizontalGroup(
             jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel2Layout.createSequentialGroup()
-                .addContainerGap(41, Short.MAX_VALUE)
+                .addContainerGap()
                 .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel2Layout.createSequentialGroup()
-                        .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 420, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGap(23, 23, 23))
-                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel2Layout.createSequentialGroup()
-                        .addComponent(jLabel2, javax.swing.GroupLayout.PREFERRED_SIZE, 146, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGap(32, 32, 32)
-                        .addComponent(jLabel1, javax.swing.GroupLayout.PREFERRED_SIZE, 146, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(jLabel3, javax.swing.GroupLayout.PREFERRED_SIZE, 146, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addContainerGap())))
+                    .addGroup(jPanel2Layout.createSequentialGroup()
+                        .addComponent(labelFotoMadre, javax.swing.GroupLayout.PREFERRED_SIZE, 146, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                        .addComponent(labelFotoPadre, javax.swing.GroupLayout.PREFERRED_SIZE, 146, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(35, 35, 35)
+                        .addComponent(labelFotoCria, javax.swing.GroupLayout.PREFERRED_SIZE, 146, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 533, Short.MAX_VALUE))
+                .addGap(14, 14, 14))
         );
         jPanel2Layout.setVerticalGroup(
             jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel2Layout.createSequentialGroup()
                 .addContainerGap()
                 .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(jLabel1, javax.swing.GroupLayout.PREFERRED_SIZE, 114, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jLabel3, javax.swing.GroupLayout.PREFERRED_SIZE, 114, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jLabel2, javax.swing.GroupLayout.PREFERRED_SIZE, 114, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 58, Short.MAX_VALUE)
-                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 250, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap())
+                    .addComponent(labelFotoPadre, javax.swing.GroupLayout.PREFERRED_SIZE, 114, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(labelFotoCria, javax.swing.GroupLayout.PREFERRED_SIZE, 114, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(labelFotoMadre, javax.swing.GroupLayout.PREFERRED_SIZE, 114, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 373, Short.MAX_VALUE)
+                .addGap(18, 18, 18))
         );
 
         jLabel15.setText("Rancho");
@@ -369,6 +574,9 @@ public class FPartos extends javax.swing.JFrame {
 
         buttonParto.setText("Registrar Parto");
         buttonParto.addActionListener(this::buttonPartoActionPerformed);
+
+        buttonEliminarParto.setText("Eliminar Parto");
+        buttonEliminarParto.addActionListener(this::buttonEliminarPartoActionPerformed);
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
@@ -386,27 +594,31 @@ public class FPartos extends javax.swing.JFrame {
                             .addGroup(layout.createSequentialGroup()
                                 .addContainerGap()
                                 .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                        .addGap(36, 36, 36)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                     .addGroup(layout.createSequentialGroup()
                         .addGap(26, 26, 26)
-                        .addComponent(buttonParto)))
-                .addContainerGap(21, Short.MAX_VALUE))
+                        .addComponent(buttonParto)
+                        .addGap(110, 110, 110)
+                        .addComponent(buttonEliminarParto)))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
                 .addGap(15, 15, 15)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addGroup(layout.createSequentialGroup()
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                             .addComponent(jLabel15)
                             .addComponent(comboBoxRancho, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                         .addGap(18, 18, 18)
-                        .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                        .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(buttonParto)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(buttonParto)
+                    .addComponent(buttonEliminarParto))
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
 
@@ -420,42 +632,67 @@ public class FPartos extends javax.swing.JFrame {
 
             cargarServiciosPendientes();
             cargarTablaPartos();
+            limpiarCampos();
         }
     }//GEN-LAST:event_comboBoxRanchoActionPerformed
 
     private void buttonPartoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonPartoActionPerformed
-        try {
-            String itemServicio = comboBoxHembra.getSelectedItem().toString();
-            int idServicio = Integer.parseInt(itemServicio.split(" - ")[0]);
+        if (!validarCampos()) return;
 
-            LocalDate fechaParto = datePicker.getSelectedDate();
-            String tipoParto = comboBoxTipo.getSelectedItem().toString();
-            String observaciones = textAreaObservaciones.getText().trim();
-            String sexoCria = comboBoxSexo.getSelectedItem().toString();
-            double pesoNacer = Double.parseDouble(textFieldPeso.getText().trim());
-            String nombreCria = textFieldNombre.getText().trim();
-            String estadoNac = comboBoxEstado.getSelectedItem().toString();
-            String areteCria = textFieldArete.getText().trim();
-
-            FileInputStream streamFoto = null;
-            if (fotoCriaSeleccionada != null) {
-                streamFoto = cnx.ImagenBytes(fotoCriaSeleccionada);
+        if (buttonParto.getText().equals("Registrar Parto")) {
+            if (registrarParto() == 1) {
+                limpiarCampos();
+                cargarServiciosPendientes();
+                cargarTablaPartos();
             }
+        } else if (buttonParto.getText().equals("Actualizar Parto")) {
+            if (actualizarParto() == 1) {
+                limpiarCampos();
+                cargarTablaPartos();
+                buttonParto.setText("Registrar Parto");
+            }
+        }
+    }//GEN-LAST:event_buttonPartoActionPerformed
 
+    private void labelFotoMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_labelFotoMouseClicked
+        if(comboBoxEstado.getSelectedItem().toString().equals("MUERTA") || !labelFoto.isEnabled()) return;
+        seleccionarFotoCria();
+    }//GEN-LAST:event_labelFotoMouseClicked
+
+    private void comboBoxEstadoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_comboBoxEstadoActionPerformed
+        if (comboBoxEstado.getSelectedItem() == null) return;
+
+        boolean estaViva = comboBoxEstado.getSelectedItem().toString().equals("VIVA");
+        textFieldArete.setEnabled(estaViva);
+        textFieldNombre.setEnabled(estaViva);
+        labelFoto.setEnabled(estaViva);
+        if (!estaViva) {
+            textFieldArete.setText("");
+            textFieldNombre.setText("");
+            labelFoto.setIcon(null);
+            labelFoto.setText("Sin foto (no aplica)");
+            textFieldArete.putClientProperty("JComponent.outline", null);
+            textFieldArete.setToolTipText(null);
+        }
+        else {
+            labelFoto.setText("Foto");
+        }
+
+    }//GEN-LAST:event_comboBoxEstadoActionPerformed
+
+    private void buttonEliminarPartoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonEliminarPartoActionPerformed
+        if (idPartoSeleccionado == 0) {
+            JOptionPane.showMessageDialog(this, "Seleccione un parto de la tabla para eliminar.");
+            return;
+        }
+
+        int resp = JOptionPane.showConfirmDialog(this,
+                "¿Eliminar el parto #" + idPartoSeleccionado + "?",
+                "Confirmar eliminación", JOptionPane.YES_NO_OPTION);
+
+        if (resp == JOptionPane.YES_OPTION) {
             Object[] parametros = {
-                "I",
-                0, //id autoincremental
-                idServicio,
-                fechaParto,
-                tipoParto,
-                idVeterinarioActual,
-                observaciones,
-                sexoCria,
-                pesoNacer,
-                estadoNac,
-                areteCria,
-                nombreCria,
-                streamFoto
+                    "D", idPartoSeleccionado, 0, null, null, 0, null, null, 0, null, null, null, null
             };
 
             Object[] resultado = cnx.ejecutarCRUD("gestionar_parto", parametros);
@@ -465,31 +702,77 @@ public class FPartos extends javax.swing.JFrame {
             JOptionPane.showMessageDialog(this, mensaje);
 
             if (estado == 1) {
+                idPartoSeleccionado = 0;
+                idCriaSeleccionada = 0;
+                idAnimalCria = 0;
                 cargarServiciosPendientes();
+                limpiarCampos();
                 cargarTablaPartos();
-                //limpiarFormulario();
-            }
-
-        } catch (NumberFormatException ex) {
-            JOptionPane.showMessageDialog(this, "El peso debe ser un número válido (ej. 34.5).");
-        }
-    }//GEN-LAST:event_buttonPartoActionPerformed
-
-    private void labelFotoMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_labelFotoMouseClicked
-        seleccionarFotoCria();
-    }//GEN-LAST:event_labelFotoMouseClicked
-
-    private void comboBoxEstadoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_comboBoxEstadoActionPerformed
-        if (comboBoxEstado.getSelectedItem() != null) {
-            boolean estaViva = comboBoxEstado.getSelectedItem().toString().equals("VIVA");
-            textFieldArete.setEnabled(estaViva);
-            textFieldNombre.setEnabled(estaViva);
-            if (!estaViva) {
-                textFieldArete.setText("");
-                textFieldNombre.setText("");
+                buttonParto.setText("Registrar Parto");
             }
         }
-    }//GEN-LAST:event_comboBoxEstadoActionPerformed
+    }//GEN-LAST:event_buttonEliminarPartoActionPerformed
+
+    private void tableCriasMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tableCriasMouseClicked
+        int fila = tableCrias.getSelectedRow();
+
+        if (fila < 0) {
+            limpiarCampos();
+            buttonParto.setText("Registrar Parto");
+            return;
+        }
+
+        for (JComponent c : camposValidar) {
+            c.putClientProperty("JComponent.outline", null);
+            c.setToolTipText(null);
+        }
+
+        buttonParto.setText("Actualizar Parto");
+        idPartoSeleccionado = Integer.parseInt(tableCrias.getValueAt(fila, 0).toString());
+        idCriaSeleccionada = Integer.parseInt(tableCrias.getValueAt(fila, 1).toString());
+        Object objIdAnimal = tableCrias.getValueAt(fila, 2);
+        idAnimalCria = (objIdAnimal != null) ? Integer.parseInt(objIdAnimal.toString()) : 0;
+        String fecha = tableCrias.getValueAt(fila, 3).toString();
+        String tipo = tableCrias.getValueAt(fila, 5).toString();
+        String sexo = tableCrias.getValueAt(fila, 6).toString();
+        String peso = tableCrias.getValueAt(fila, 7).toString();
+        String estado = tableCrias.getValueAt(fila, 8).toString();
+
+        datePicker.setSelectedDate(LocalDate.parse(fecha));
+        comboBoxTipo.setSelectedItem(tipo);
+        comboBoxSexo.setSelectedItem(sexo);
+        textFieldPeso.setText(peso);
+        comboBoxEstado.setSelectedItem(estado);
+        comboBoxEstado.setEnabled(false);
+        labelFoto.setIcon(null);
+
+        int idMadre = 0;
+        int idPadre = 0;
+        var datosVista = cnx.consultar(
+                "SELECT observaciones, id_madre, id_padre FROM historial_partos_crias WHERE id_cria = " + idCriaSeleccionada
+        );
+        if (datosVista.size() > 1) {
+            var reg = datosVista.get(1);
+            textAreaObservaciones.setText(reg.get(0) != null ? reg.get(0) : "");
+            idMadre = Integer.parseInt(reg.get(1));
+            idPadre = (reg.get(2) != null) ? Integer.parseInt(reg.get(2)) : 0;
+        }
+
+        if (idAnimalCria != 0) {
+            var datosCria = cnx.consultar("SELECT numero_arete, nombre FROM animales WHERE id_animal = " + idAnimalCria);
+            if (datosCria.size() > 1) {
+                textFieldArete.setText(datosCria.get(1).get(0));
+                textFieldNombre.setText(datosCria.get(1).get(1));
+            }
+        } else {
+            textFieldArete.setText("");
+            textFieldNombre.setText("");
+        }
+
+        setCamposInventarioHabilitados(false);
+        cargarFotosFamilia(idMadre, idPadre, idAnimalCria);
+
+    }//GEN-LAST:event_tableCriasMouseClicked
 
     private void seleccionarFotoCria() {
         JFileChooser fc = new JFileChooser();
@@ -499,8 +782,49 @@ public class FPartos extends javax.swing.JFrame {
             String ruta = fc.getSelectedFile().getAbsolutePath();
             ImageIcon original = new ImageIcon(ruta);
             fotoCriaSeleccionada = new ImageIcon(Conexion2.escalarImagen(original.getImage(), 150, 150));
+            labelFoto.setText("");
             labelFoto.setIcon(fotoCriaSeleccionada);
         }
+    }
+
+    private void limpiarCampos() {
+        tableCrias.clearSelection();
+        idPartoSeleccionado = 0;
+        idCriaSeleccionada = 0;
+        idAnimalCria = 0;
+        setCamposInventarioHabilitados(true);
+
+        datePicker.setSelectedDate(LocalDate.now());
+        comboBoxTipo.setSelectedIndex(0);
+        comboBoxSexo.setSelectedIndex(0);
+        comboBoxEstado.setSelectedIndex(0);
+        comboBoxEstado.setEnabled(true);
+        textAreaObservaciones.setText("");
+        textFieldPeso.setText("");
+        textFieldArete.setText("");
+        textFieldNombre.setText("");
+        fotoCriaSeleccionada = null;
+        labelFoto.setIcon(null);
+        labelFoto.setText("Foto");
+        labelFotoMadre.setIcon(null);
+        labelFotoMadre.setText("Madre");
+        labelFotoPadre.setIcon(null);
+        labelFotoPadre.setText("Padre");
+        labelFotoCria.setIcon(null);
+        labelFotoCria.setText("Cría");
+
+        for (JComponent c : camposValidar) {
+            c.putClientProperty("JComponent.outline", null);
+            c.setToolTipText(null);
+        }
+    }
+
+    private void setCamposInventarioHabilitados(boolean habilitar) {
+        comboBoxHembra.setEnabled(habilitar);
+        comboBoxEstado.setEnabled(habilitar);
+        textFieldArete.setEnabled(habilitar);
+        textFieldNombre.setEnabled(habilitar);
+        labelFoto.setEnabled(habilitar);
     }
 
     /**
@@ -510,7 +834,7 @@ public class FPartos extends javax.swing.JFrame {
         /* Set the Nimbus look and feel */
         //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
         /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
-         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
+         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html
          */
         try {
             UIManager.setLookAndFeel(new FlatLightLaf());
@@ -524,6 +848,7 @@ public class FPartos extends javax.swing.JFrame {
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton buttonEliminarParto;
     private javax.swing.JButton buttonParto;
     private javax.swing.JComboBox<String> comboBoxEstado;
     private javax.swing.JComboBox<String> comboBoxHembra;
@@ -531,15 +856,12 @@ public class FPartos extends javax.swing.JFrame {
     private javax.swing.JComboBox<String> comboBoxSexo;
     private javax.swing.JComboBox<String> comboBoxTipo;
     private javax.swing.JFormattedTextField formattedFecha;
-    private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel10;
     private javax.swing.JLabel jLabel11;
     private javax.swing.JLabel jLabel12;
     private javax.swing.JLabel jLabel13;
     private javax.swing.JLabel jLabel14;
     private javax.swing.JLabel jLabel15;
-    private javax.swing.JLabel jLabel2;
-    private javax.swing.JLabel jLabel3;
     private javax.swing.JLabel jLabel4;
     private javax.swing.JLabel jLabel5;
     private javax.swing.JLabel jLabel6;
@@ -552,6 +874,9 @@ public class FPartos extends javax.swing.JFrame {
     private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JScrollPane jScrollPane2;
     private javax.swing.JLabel labelFoto;
+    private javax.swing.JLabel labelFotoCria;
+    private javax.swing.JLabel labelFotoMadre;
+    private javax.swing.JLabel labelFotoPadre;
     private javax.swing.JTable tableCrias;
     private javax.swing.JTextArea textAreaObservaciones;
     private javax.swing.JTextField textFieldArete;
