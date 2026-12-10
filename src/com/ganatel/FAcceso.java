@@ -141,7 +141,6 @@ public class FAcceso extends javax.swing.JFrame {
 
         String sql_id = String.format(id_consulta, usr, nip);
         int id = Integer.parseInt(cnx.obtenerDato(sql_id));
-        
 
         switch (tipo) {
 
@@ -158,13 +157,13 @@ public class FAcceso extends javax.swing.JFrame {
                 fan.setVisible(true);
                 break;
             case "TECNICO":
-//                 FTecnico fan = new FTecnico();
+                JFReproducciónyServicios JRY = new JFReproducciónyServicios(id);
                 cnx.desconectar();
                 this.dispose();
-//                fan.setVisible(true);
+                JRY.setVisible(true);
                 break;
             case "VETERINARIO":
-                 FPartos fp = new FPartos(id);
+                FPartos fp = new FPartos(id);
                 cnx.desconectar();
                 this.dispose();
                 fp.setVisible(true);
