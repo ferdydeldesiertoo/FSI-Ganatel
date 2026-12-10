@@ -9,8 +9,8 @@ public class FAcceso extends javax.swing.JFrame {
 
     Conexion2 cnx = new Conexion2();
 
-    String rol = "SELECT rol FROM usuarios WHERE username = '%s' AND password = '%s'";
-    String id_consulta = "SELECT id_usuario FROM usuarios WHERE username = '%s' AND password = '%s'";
+    String rol = "SELECT rol FROM usuarios WHERE username = '%s' AND password = '%s' AND activo = 1 ";
+    String id_consulta = "SELECT id_usuario FROM usuarios WHERE username = '%s' AND password = '%s'  AND activo = 1 ";
 
     int intentos = 0;
 
@@ -160,6 +160,7 @@ public class FAcceso extends javax.swing.JFrame {
                 cnx.desconectar();
                 this.dispose();
                 fp.setVisible(true);
+                break;
             default:
                 JOptionPane.showMessageDialog(this, "Credenciales incorrectas");
                 intentos++;

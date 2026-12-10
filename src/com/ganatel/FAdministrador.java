@@ -79,8 +79,6 @@ public class FAdministrador extends javax.swing.JFrame {
         jLabel15 = new javax.swing.JLabel();
         TPassword = new javax.swing.JTextField();
         a = new javax.swing.JLabel();
-        jLabel16 = new javax.swing.JLabel();
-        TUActivo = new javax.swing.JTextField();
         USFoto = new javax.swing.JLabel();
         jScrollPane3 = new javax.swing.JScrollPane();
         TQueryU = new javax.swing.JTable();
@@ -93,6 +91,7 @@ public class FAdministrador extends javax.swing.JFrame {
         JCActivo = new javax.swing.JCheckBox();
         CBPropietario = new javax.swing.JComboBox<>();
         jButton2 = new javax.swing.JButton();
+        JCActivo2 = new javax.swing.JCheckBox();
 
         jTable1.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
@@ -237,8 +236,6 @@ public class FAdministrador extends javax.swing.JFrame {
 
         a.setText("Rol:");
 
-        jLabel16.setText("Activo:");
-
         USFoto.setText("Foto");
         USFoto.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mousePressed(java.awt.event.MouseEvent evt) {
@@ -313,6 +310,8 @@ public class FAdministrador extends javax.swing.JFrame {
             }
         });
 
+        JCActivo2.setText("Activo");
+
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
         layout.setHorizontalGroup(
@@ -376,13 +375,12 @@ public class FAdministrador extends javax.swing.JFrame {
                         .addGap(18, 18, 18)
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
                             .addComponent(jLabel15, javax.swing.GroupLayout.DEFAULT_SIZE, 56, Short.MAX_VALUE)
-                            .addComponent(a, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                            .addComponent(jLabel16, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                            .addComponent(a, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
                             .addComponent(TPassword)
-                            .addComponent(TUActivo)
-                            .addComponent(CBRol, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
+                            .addComponent(CBRol, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                            .addComponent(JCActivo2, javax.swing.GroupLayout.PREFERRED_SIZE, 85, javax.swing.GroupLayout.PREFERRED_SIZE)))
                     .addGroup(layout.createSequentialGroup()
                         .addComponent(BURegistrar)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
@@ -451,8 +449,7 @@ public class FAdministrador extends javax.swing.JFrame {
                             .addComponent(jLabel14)
                             .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                                 .addComponent(TUsername, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addComponent(jLabel16)
-                                .addComponent(TUActivo, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                                .addComponent(JCActivo2)))
                         .addGap(37, 37, 37)
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                             .addComponent(BURegistrar)
@@ -573,8 +570,7 @@ public class FAdministrador extends javax.swing.JFrame {
                     ? java.nio.file.Files.readAllBytes(java.nio.file.Path.of(archivoFoto))
                     : null;
 
-            String textoActivo = TUActivo.getText().trim();
-            int activo = textoActivo.isEmpty() ? 1 : Integer.parseInt(textoActivo);
+
 
             res = cnx.ejecutarCRUD(
                     "guardar_usuario",
@@ -584,7 +580,7 @@ public class FAdministrador extends javax.swing.JFrame {
                         TUsername.getText().trim(),
                         TPassword.getText().trim(),
                         CBRol.getSelectedItem().toString(),
-                        activo,
+                        JCActivo2.isSelected() ? 1 : 0,
                         fotoBytes
                     }
             );
@@ -606,8 +602,7 @@ public class FAdministrador extends javax.swing.JFrame {
                     ? java.nio.file.Files.readAllBytes(java.nio.file.Path.of(archivoFoto))
                     : null;
 
-            String textoActivo = TUActivo.getText().trim();
-            int activo = textoActivo.isEmpty() ? 1 : Integer.parseInt(textoActivo);
+
 
             res = cnx.ejecutarCRUD(
                     "guardar_usuario",
@@ -617,7 +612,7 @@ public class FAdministrador extends javax.swing.JFrame {
                         TUsername.getText().trim(),
                         TPassword.getText().trim(),
                         CBRol.getSelectedItem().toString(),
-                        activo,
+                        JCActivo2.isSelected() ? 1 : 0,
                         fotoBytes
                     }
             );
@@ -772,6 +767,7 @@ public class FAdministrador extends javax.swing.JFrame {
     private javax.swing.JComboBox<String> CBPropietario;
     private javax.swing.JComboBox<String> CBRol;
     private javax.swing.JCheckBox JCActivo;
+    private javax.swing.JCheckBox JCActivo2;
     private javax.swing.JLabel LFoto;
     private javax.swing.JTextField THectareas;
     private javax.swing.JTextField TNUsuario;
@@ -780,7 +776,6 @@ public class FAdministrador extends javax.swing.JFrame {
     private javax.swing.JTable TQuery;
     private javax.swing.JTable TQueryU;
     private javax.swing.JTextField TRancho;
-    private javax.swing.JTextField TUActivo;
     private javax.swing.JTextField TUbicacion;
     private javax.swing.JTextField TUsername;
     private javax.swing.JTextField TUsuario;
@@ -795,7 +790,6 @@ public class FAdministrador extends javax.swing.JFrame {
     private javax.swing.JLabel jLabel13;
     private javax.swing.JLabel jLabel14;
     private javax.swing.JLabel jLabel15;
-    private javax.swing.JLabel jLabel16;
     private javax.swing.JLabel jLabel2;
     private javax.swing.JLabel jLabel3;
     private javax.swing.JLabel jLabel4;
