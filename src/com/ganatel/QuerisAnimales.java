@@ -2,7 +2,7 @@ package com.ganatel;
 
 public class QuerisAnimales {
     //la variables son static para no crear un objeto de cada texto
-    static String columnas = "SELECT id_animal, id_rancho, numero_arete, nombre, raza, "
+    static String columnas = "SELECT id_animal, id_rancho, numero_arete, nombre, raza, peso_actual, "
             + "id_madre, arete_madre, nombre_madre, "
             + "id_padre, arete_padre, nombre_padre "
             + "FROM vista_inventario_ganado ";
@@ -14,7 +14,7 @@ public class QuerisAnimales {
         + "SELECT id_rancho FROM usuario_rancho WHERE id_usuario = %s "
         + "UNION SELECT id_rancho FROM ranchos WHERE id_propietario = %s) AS permitidos";
     
-    //columnas + "WHERE id_rancho = '%s' ORDER BY id_animal"
+    
     static String por_rancho = columnas + "WHERE id_rancho = '%s' ORDER BY id_animal";
     
     static String por_arete = columnas + "WHERE numero_arete = '%s' AND id_rancho IN (%s) ORDER BY id_rancho";

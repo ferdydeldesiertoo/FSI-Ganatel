@@ -18,6 +18,7 @@ public class FRazas extends javax.swing.JFrame {
 
     Conexion2 cnx;
     String razas = "SELECT * FROM razas";
+    
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(FRazas.class.getName());
 
     public FRazas() {
@@ -26,7 +27,7 @@ public class FRazas extends javax.swing.JFrame {
         setTitle("R A Z A S");
         jRazas.setRowHeight(25);
         //TRazas.setEditable(false);
-
+       
         cnx = new Conexion2();
         if (cnx.conectar("localhost", "ganatel", "root", "") == 1) {
             cnx.entablar(razas, jRazas);
@@ -36,6 +37,8 @@ public class FRazas extends javax.swing.JFrame {
         }
 
     }
+    
+    
 
     /**
      * This method is called from within the constructor to initialize the form.
