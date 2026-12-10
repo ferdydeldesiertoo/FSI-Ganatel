@@ -156,10 +156,10 @@ public class FAcceso extends javax.swing.JFrame {
 //                fan.setVisible(true);
                 break;
             case "VETERINARIO":
-//                 FAnimales fan = new FAnimales();
+                 FPartos fp = new FPartos();
                 cnx.desconectar();
                 this.dispose();
-//                fan.setVisible(true);
+                fp.setVisible(true);
             default:
                 JOptionPane.showMessageDialog(this, "Credenciales incorrectas");
                 intentos++;

@@ -19,7 +19,7 @@ public class FAdministrador extends javax.swing.JFrame {
     Conexion2 cnx = new Conexion2();
     String todo = "SELECT * FROM ranchos";
     String US = "SELECT * FROM usuarios";
-    String Vista = "SELECT * FROM vw_resumen_ranchos";
+    String Vista = "SELECT * FROM resumen_ranchos";
     String seleccionarPropietario = "SELECT id_usuario FROM usuarios";
     ImageIcon foto;
     String archivoFoto;
@@ -485,7 +485,7 @@ public class FAdministrador extends javax.swing.JFrame {
                     : null;
 
             res = cnx.ejecutarCRUD(
-                    "sp_guardar_rancho",
+                    "guardar_rancho",
                     new Object[]{
                         null,
                         Integer.parseInt(CBPropietario.getSelectedItem().toString()),
@@ -515,7 +515,7 @@ public class FAdministrador extends javax.swing.JFrame {
                     : null;
 
             res = cnx.ejecutarCRUD(
-                    "sp_guardar_rancho",
+                    "guardar_rancho",
                     new Object[]{
                         Integer.parseInt(TRancho.getText().trim()),
                         Integer.parseInt(CBPropietario.getSelectedItem().toString()),
@@ -541,7 +541,7 @@ public class FAdministrador extends javax.swing.JFrame {
         Object[] res;
         try {
             res = cnx.ejecutarCRUD(
-                    "sp_desactivar_rancho",
+                    "desactivar_rancho",
                     new Object[]{
                         Integer.parseInt(TRancho.getText().trim())
                     }
@@ -577,7 +577,7 @@ public class FAdministrador extends javax.swing.JFrame {
             int activo = textoActivo.isEmpty() ? 1 : Integer.parseInt(textoActivo);
 
             res = cnx.ejecutarCRUD(
-                    "sp_guardar_usuario",
+                    "guardar_usuario",
                     new Object[]{
                         null,
                         TNUsuario.getText().trim(),
@@ -610,7 +610,7 @@ public class FAdministrador extends javax.swing.JFrame {
             int activo = textoActivo.isEmpty() ? 1 : Integer.parseInt(textoActivo);
 
             res = cnx.ejecutarCRUD(
-                    "sp_guardar_usuario",
+                    "guardar_usuario",
                     new Object[]{
                         Integer.parseInt(TUsuario.getText().trim()),
                         TNUsuario.getText().trim(),
@@ -642,7 +642,7 @@ public class FAdministrador extends javax.swing.JFrame {
             }
 
             res = cnx.ejecutarCRUD(
-                    "sp_desactivar_usuario",
+                    "desactivar_usuario",
                     new Object[]{
                         Integer.parseInt(textoId)
                     }
