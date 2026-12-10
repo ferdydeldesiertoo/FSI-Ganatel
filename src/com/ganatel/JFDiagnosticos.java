@@ -588,7 +588,7 @@ public class JFDiagnosticos extends javax.swing.JFrame {
         String fechaParto = (resultado.equals("POSITIVO") && !FTFechaParto.getText().trim().isEmpty())
                 ? FTFechaParto.getText().trim() : null;
 
-        Object[] res = cnx.ejecutarCRUD("sp_registrar_diagnostico", new Object[]{
+        Object[] res = cnx.ejecutarCRUD("registrar_diagnostico", new Object[]{
             "U", idDiag, idServ, FTFechaD.getText(), resultado, dias, fechaParto, idtecnico, TAObservaciones.getText()
         });
 
@@ -604,7 +604,7 @@ public class JFDiagnosticos extends javax.swing.JFrame {
         if (ren < 0) return;
 
         String idDiag = TServicios.getValueAt(ren, 0).toString();
-        Object[] res = cnx.ejecutarCRUD("sp_registrar_diagnostico", new Object[]{
+        Object[] res = cnx.ejecutarCRUD("registrar_diagnostico", new Object[]{
             "D", idDiag, null, null, null, null, null, null, null
         });
 
