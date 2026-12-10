@@ -4,17 +4,37 @@
  */
 package com.ganatel;
 
+import java.awt.Color;
+import javax.swing.JOptionPane;
+
 /**
  *
  * @author lalo_
  */
 public class JFDiagnosticos extends javax.swing.JFrame {
 
-    /**
-     * Creates new form JFDiagnosticos
-     */
+    Conexion2 cnx = new Conexion2();
+    String todo = "SELECT * FROM consultas";
+    
     public JFDiagnosticos() {
         initComponents();
+        setTitle("SERVICIOS DE REPRODUCCION");
+        setSize(850, 820);
+        setLocationRelativeTo(null);
+        getContentPane().setBackground(Color.decode("#262840"));
+        //ponga fecha atual en el spiner
+//        SFecha.setModel(new javax.swing.SpinnerDateModel());
+//        SFecha.setEditor(new javax.swing.JSpinner.DateEditor(SFecha, "yyyy-MM-dd"));
+
+        if (cnx.conectar("localhost", "ganatel", "root", "") == 1) {
+//            cnx.entablar(servicios, TServiciosR,10, 15, 15, 30, 20, 20, 40);
+//            cnx.seleccionar("SELECT id_animal FROM animales WHERE sexo = 'HEMBRA' && estado_reproductivo IN ('VACIA', 'LACTANDO')", CBHembraD);
+//            cnx.seleccionar("SELECT id_animal FROM animales WHERE sexo = 'MACHO' && estado_reproductivo = 'SEMENTAL'", CBSemental);
+        } else {
+            JOptionPane.showMessageDialog(this, "Sin acceso a la BD");
+            System.exit(0);
+        }
+
     }
 
     /**
