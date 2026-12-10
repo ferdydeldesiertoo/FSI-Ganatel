@@ -15,36 +15,50 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 public class RegistroAnimal extends javax.swing.JFrame {
     
     Conexion2 cnx;
-    int idRancho =1;
+    int idRancho;
     File fotoArchivo = null;
+    int idUsuario;
+    String permitidos;
+    
+    
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(RegistroAnimal.class.getName());
 
     /**
      * Creates new form RegistroAnimal
      */
-    public RegistroAnimal() {
+    
+ 
+    public RegistroAnimal(int ranchoInicial, int idUsuario) {
         initComponents();
+        this.idUsuario = idUsuario;
         setLocationRelativeTo(null);
-        setTitle("REGISTRO DE ANIMAL - Rancho " + idRancho);
+       
         
         cnx = new Conexion2();
-        
         if (cnx.conectar("localhost", "ganatel", "root", "") == 0) {
             JOptionPane.showMessageDialog(this, "Error al conectar");
             dispose();
             return;
         }
+        permitidos = cnx.obtenerDato(String.format(QuerisAnimales.ranchos_usuario, idUsuario, idUsuario));
+        if (permitidos == null || permitidos.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Tu usuario no tiene ranchos asignados");
+            dispose();
+            return;
+        }
         cargarCombos();
+        seleccionarRancho(ranchoInicial);
     }
     
     private void cargarCombos(){
-        cnx.seleccionar("SELECT nombre FROM razas ORDER BY nombre", cmbRaza);
-        cmbSexo.setModel(new DefaultComboBoxModel<>(new String[]{"HEMBRA", "MACHO"}));
-        cargarEstados();
- 
-        cargarPariente(cmbArPadre, "MACHO");
-        cargarPariente(cmbArMadre, "HEMBRA");
+        cnx.seleccionar("SELECT CONCAT(id_rancho, '-', nombre) FROM ranchos "
+                + "WHERE activo = 1 AND id_rancho IN (" + permitidos + ") "
+                + "ORDER BY id_rancho", cmbRanchoReg);
+        
+                cnx.seleccionar("SELECT nombre FROM razas ORDER BY nombre", cmbRaza);
+                cmbSexo.setModel(new DefaultComboBoxModel<>(new String[]{"HEMBRA", "MACHO"}));
+                cargarEstados();
     }
     
     private void cargarEstados(){
@@ -79,9 +93,34 @@ public class RegistroAnimal extends javax.swing.JFrame {
         tNombre.setText(cnx.obtenerDato("SELECT nombre" + filtro));
     }
     
+    private int obtenerIdRancho(String texto) {
+        return Integer.parseInt(texto.substring(0, texto.indexOf("-")));
+    }
+    
+    private void seleccionarRancho(int ranchoInicial) {
+        for (int i = 0; i < cmbRanchoReg.getItemCount(); i++) {
+            if (obtenerIdRancho(cmbRanchoReg.getItemAt(i)) == ranchoInicial) {
+                cmbRanchoReg.setSelectedIndex(i);
+                break;
+            }
+        }
+        cambiarRancho();
+    }
+    
+    private void cambiarRancho() {
+        Object seleccion = cmbRanchoReg.getSelectedItem();
+        if (seleccion == null) {
+            return;
+        }
+        idRancho = obtenerIdRancho(seleccion.toString());
+        setTitle("REGISTRO DE ANIMAL - Rancho " + seleccion);
+        cargarPariente(cmbArPadre, "MACHO");
+        cargarPariente(cmbArMadre, "HEMBRA");
+    }
+    
     private void volver(){
-        cnx.desconectar();
-        new FAnimales().setVisible(true);
+       cnx.desconectar();
+        new FAnimales(idUsuario).setVisible(true);
         this.dispose();
     }
     
@@ -137,6 +176,8 @@ public class RegistroAnimal extends javax.swing.JFrame {
         btnCancel = new javax.swing.JButton();
         TIdPadre = new javax.swing.JTextField();
         TIdMadre = new javax.swing.JTextField();
+        jLabel10 = new javax.swing.JLabel();
+        cmbRanchoReg = new javax.swing.JComboBox<>();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
         getContentPane().setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
@@ -162,8 +203,8 @@ public class RegistroAnimal extends javax.swing.JFrame {
         getContentPane().add(TArete, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 140, 100, -1));
 
         jLabel6.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
-        jLabel6.setText("Numero de Arete");
-        getContentPane().add(jLabel6, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 100, 120, 30));
+        jLabel6.setText("Rancho");
+        getContentPane().add(jLabel6, new org.netbeans.lib.awtextra.AbsoluteConstraints(420, 100, 90, 30));
         getContentPane().add(TNombre, new org.netbeans.lib.awtextra.AbsoluteConstraints(150, 140, 100, -1));
 
         jLabel7.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
@@ -195,10 +236,10 @@ public class RegistroAnimal extends javax.swing.JFrame {
 
         jLabel12.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         jLabel12.setText("Estado Reproductivo");
-        getContentPane().add(jLabel12, new org.netbeans.lib.awtextra.AbsoluteConstraints(420, 130, 120, 20));
+        getContentPane().add(jLabel12, new org.netbeans.lib.awtextra.AbsoluteConstraints(420, 190, 120, 20));
 
         cmbEstado.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "SEMENTAL", "VACIA", "LACTANDO", "CRIA" }));
-        getContentPane().add(cmbEstado, new org.netbeans.lib.awtextra.AbsoluteConstraints(430, 160, 100, -1));
+        getContentPane().add(cmbEstado, new org.netbeans.lib.awtextra.AbsoluteConstraints(430, 220, 100, -1));
 
         jlbImagenMadre.setBorder(javax.swing.BorderFactory.createTitledBorder("Imagen"));
         getContentPane().add(jlbImagenMadre, new org.netbeans.lib.awtextra.AbsoluteConstraints(640, 330, 120, 120));
@@ -278,6 +319,14 @@ public class RegistroAnimal extends javax.swing.JFrame {
         TIdMadre.setEditable(false);
         getContentPane().add(TIdMadre, new org.netbeans.lib.awtextra.AbsoluteConstraints(410, 380, -1, -1));
 
+        jLabel10.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        jLabel10.setText("Numero de Arete");
+        getContentPane().add(jLabel10, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 100, 120, 30));
+
+        cmbRanchoReg.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
+        cmbRanchoReg.addActionListener(this::cmbRanchoRegActionPerformed);
+        getContentPane().add(cmbRanchoReg, new org.netbeans.lib.awtextra.AbsoluteConstraints(420, 140, 90, -1));
+
         pack();
     }// </editor-fold>//GEN-END:initComponents
 
@@ -316,6 +365,10 @@ public class RegistroAnimal extends javax.swing.JFrame {
 
     private void btnSaveActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSaveActionPerformed
         //Leer y validar lo basico
+        if (cmbRanchoReg.getSelectedItem() == null) {
+            JOptionPane.showMessageDialog(this, "No hay ranchos activos");
+            return;
+        }
         String arete = TArete.getText().trim();
         String nombre = TNombre.getText().trim();
         
@@ -372,6 +425,10 @@ public class RegistroAnimal extends javax.swing.JFrame {
         }
     }//GEN-LAST:event_btnSaveActionPerformed
 
+    private void cmbRanchoRegActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cmbRanchoRegActionPerformed
+        cambiarRancho();
+    }//GEN-LAST:event_cmbRanchoRegActionPerformed
+
     /**
      * @param args the command line arguments
      */
@@ -394,7 +451,7 @@ public class RegistroAnimal extends javax.swing.JFrame {
         //</editor-fold>
 
         /* Create and display the form */
-        java.awt.EventQueue.invokeLater(() -> new RegistroAnimal().setVisible(true));
+        java.awt.EventQueue.invokeLater(() -> new ActualizarAnimal(1, 1).setVisible(true));
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
@@ -413,9 +470,11 @@ public class RegistroAnimal extends javax.swing.JFrame {
     private javax.swing.JComboBox<String> cmbArMadre;
     private javax.swing.JComboBox<String> cmbArPadre;
     private javax.swing.JComboBox<String> cmbEstado;
+    private javax.swing.JComboBox<String> cmbRanchoReg;
     private javax.swing.JComboBox<String> cmbRaza;
     private javax.swing.JComboBox<String> cmbSexo;
     private javax.swing.JLabel jLabel1;
+    private javax.swing.JLabel jLabel10;
     private javax.swing.JLabel jLabel11;
     private javax.swing.JLabel jLabel12;
     private javax.swing.JLabel jLabel13;

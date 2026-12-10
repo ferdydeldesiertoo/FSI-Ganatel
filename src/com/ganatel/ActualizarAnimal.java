@@ -27,15 +27,16 @@ public class ActualizarAnimal extends javax.swing.JFrame {
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(ActualizarAnimal.class.getName());
 
     Conexion2 cnx;
-    int idRancho = 1;
+    int idRancho;
     int idAnimal;
+    int idUsuario;
     File fotoArchivo = null;
 
-    public ActualizarAnimal(int idAnimal) {
+    public ActualizarAnimal(int idAnimal, int idUsuario) {
         initComponents();
         this.idAnimal = idAnimal;
         setLocationRelativeTo(null);
-        setTitle("ACTUALIZACION DE ANIMAL - Rancho " + idRancho);
+        
         LID.setText("ID del animal: " + idAnimal);
 
         cnx = new Conexion2();
@@ -45,9 +46,18 @@ public class ActualizarAnimal extends javax.swing.JFrame {
             dispose();
             return;
         }
+        String dato = cnx.obtenerDato("SELECT id_rancho FROM animales WHERE id_animal = " + idAnimal);
+        if (dato.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "No se encontró el animal");
+            volver();
+            return;
+        }
+        idRancho = Integer.parseInt(dato);
+        
+        String nombreRancho = cnx.obtenerDato("SELECT nombre FROM ranchos WHERE id_rancho = " + idRancho);
+        setTitle("ACTUALIZACION DE ANIMAL -> " + nombreRancho);
         cargarCombos();
         cargarDatos();
-
     }
 
     private void cargarCombos() {
@@ -134,7 +144,7 @@ public class ActualizarAnimal extends javax.swing.JFrame {
 
     private void volver() {
         cnx.desconectar();
-        new FAnimales().setVisible(true);
+        new FAnimales(idUsuario).setVisible(true);
         this.dispose();
     }
 
@@ -462,7 +472,7 @@ public class ActualizarAnimal extends javax.swing.JFrame {
         //</editor-fold>
 
         /* Create and display the form */
-        java.awt.EventQueue.invokeLater(() -> new ActualizarAnimal(1).setVisible(true));
+        java.awt.EventQueue.invokeLater(() -> new ActualizarAnimal(1, 1).setVisible(true));
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
