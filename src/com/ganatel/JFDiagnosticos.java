@@ -32,7 +32,8 @@ public class JFDiagnosticos extends javax.swing.JFrame {
         setTitle("Diagnósticos de Gestación / Palpaciones");
         setSize(1105, 720);
         setLocationRelativeTo(null);
-
+        
+        Conexion2.aplicarIconoApp(this);
         confCalendario1();
 
         CBResultado.setModel(new javax.swing.DefaultComboBoxModel<>(new String[]{"POSITIVO", "NEGATIVO", "DUDOSO"}));
@@ -253,6 +254,8 @@ public class JFDiagnosticos extends javax.swing.JFrame {
         });
 
         LIdTecnico.setFont(new java.awt.Font("Times New Roman", 1, 11)); // NOI18N
+        LIdTecnico.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        LIdTecnico.setIcon(new javax.swing.ImageIcon(getClass().getResource("/com/ganatel/icono-lalo/iconouser.png"))); // NOI18N
         LIdTecnico.setText("Luis Gómez");
         LIdTecnico.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
 

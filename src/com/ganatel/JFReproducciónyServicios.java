@@ -31,19 +31,16 @@ public class JFReproducciónyServicios extends javax.swing.JFrame {
         setTitle("Reproducción Y Servicios");
         setSize(1105, 720);
         setLocationRelativeTo(null);
-
+        
+        Conexion2.aplicarIconoApp(this);
         confCalendario1();
+        
         //meterle los datos al combox predefinidos
         CBTservicio.setModel(new javax.swing.DefaultComboBoxModel<>(new String[]{"MONTA_NATURAL", "INSEMINACION_ARTIFICIAL"}));
-
+        
         if (cnx.conectar("localhost", "ganatel", "root", "") == 1) {
-            LIdTecnico.setText(cnx.buscarDato("usuarios", "nombre", "id_usuario", String.valueOf(idtecnico)));
-
-            CBRancho.removeAllItems();
-            cnx.seleccionar("SELECT r.nombre FROM ranchos r "
-                    + "INNER JOIN usuario_rancho ur ON r.id_rancho = ur.id_rancho "
-                    + "WHERE ur.id_usuario = " + idtecnico, CBRancho);
-
+           cargarDatosTecnico();
+           cargarRanchosAsignados();
             filtrarPorRancho();
             limpiar();
 
@@ -53,7 +50,19 @@ public class JFReproducciónyServicios extends javax.swing.JFrame {
         }
 
     }
-
+    
+    private void cargarDatosTecnico() {
+        String nombreTecnico = cnx.buscarDato("usuarios", "nombre", "id_usuario", String.valueOf(idtecnico));
+        LIdTecnico.setText(nombreTecnico != null ? nombreTecnico.trim() : "");
+    }
+    
+    private void cargarRanchosAsignados() {
+        CBRancho.removeAllItems();
+        String sqlRanchos = "SELECT r.nombre FROM ranchos r "
+                + "INNER JOIN usuario_rancho ur ON r.id_rancho = ur.id_rancho "
+                + "WHERE ur.id_usuario = " + idtecnico;
+        cnx.seleccionar(sqlRanchos, CBRancho);
+    }
     //Metodo para el calendario
     public void confCalendario1() {
         calend = new DatePicker();
@@ -94,7 +103,7 @@ public class JFReproducciónyServicios extends javax.swing.JFrame {
                 + "fecha_probable_parto AS PROB_PARTO "
                 + "FROM seguimiento_reproductivo "
                 + "WHERE id_rancho = " + idRancho + " "
-                + "ORDER BY id_servicio DESC";
+                + "ORDER BY id_servicio";
 
         cnx.entablar(consult, TServicios, 5, 15, 22, 30, 20, 13);
     }
@@ -172,6 +181,7 @@ public class JFReproducciónyServicios extends javax.swing.JFrame {
         CBRancho = new javax.swing.JComboBox<>();
         BDiagnosticos = new javax.swing.JButton();
         LIdTecnico = new javax.swing.JLabel();
+        BSalir = new javax.swing.JButton();
         jPanel2 = new javax.swing.JPanel();
         jLabel3 = new javax.swing.JLabel();
         jLabel4 = new javax.swing.JLabel();
@@ -223,22 +233,33 @@ public class JFReproducciónyServicios extends javax.swing.JFrame {
         });
 
         LIdTecnico.setFont(new java.awt.Font("Times New Roman", 1, 11)); // NOI18N
+        LIdTecnico.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        LIdTecnico.setIcon(new javax.swing.ImageIcon(getClass().getResource("/com/ganatel/icono-lalo/iconouser.png"))); // NOI18N
         LIdTecnico.setText("Luis Gómez");
         LIdTecnico.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
+
+        BSalir.setText("Salir");
+        BSalir.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BSalirActionPerformed(evt);
+            }
+        });
 
         javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
         jPanel1.setLayout(jPanel1Layout);
         jPanel1Layout.setHorizontalGroup(
             jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(jPanel1Layout.createSequentialGroup()
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
                 .addGap(20, 20, 20)
                 .addComponent(jLabel1, javax.swing.GroupLayout.PREFERRED_SIZE, 54, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                 .addComponent(CBRancho, javax.swing.GroupLayout.PREFERRED_SIZE, 199, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 372, Short.MAX_VALUE)
-                .addComponent(LIdTecnico, javax.swing.GroupLayout.PREFERRED_SIZE, 224, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(32, 32, 32)
-                .addComponent(BDiagnosticos, javax.swing.GroupLayout.PREFERRED_SIZE, 116, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addComponent(LIdTecnico, javax.swing.GroupLayout.PREFERRED_SIZE, 155, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(101, 101, 101)
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
+                    .addComponent(BSalir, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(BDiagnosticos, javax.swing.GroupLayout.DEFAULT_SIZE, 116, Short.MAX_VALUE))
                 .addGap(23, 23, 23))
         );
         jPanel1Layout.setVerticalGroup(
@@ -250,7 +271,9 @@ public class JFReproducciónyServicios extends javax.swing.JFrame {
                     .addComponent(CBRancho, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(BDiagnosticos)
                     .addComponent(LIdTecnico, javax.swing.GroupLayout.PREFERRED_SIZE, 25, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addContainerGap(43, Short.MAX_VALUE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(BSalir, javax.swing.GroupLayout.PREFERRED_SIZE, 19, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(12, Short.MAX_VALUE))
         );
 
         jPanel2.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
@@ -648,6 +671,11 @@ public class JFReproducciónyServicios extends javax.swing.JFrame {
         this.dispose();
     }//GEN-LAST:event_BDiagnosticosActionPerformed
 
+    private void BSalirActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BSalirActionPerformed
+        new FAcceso().setVisible(true);
+        this.dispose();
+    }//GEN-LAST:event_BSalirActionPerformed
+
     /**
      * @param args the command line arguments
      */
@@ -677,6 +705,7 @@ public class JFReproducciónyServicios extends javax.swing.JFrame {
     private javax.swing.JButton BDiagnosticos;
     private javax.swing.JButton BEliminar;
     private javax.swing.JButton BRegistrar;
+    private javax.swing.JButton BSalir;
     private javax.swing.JComboBox<String> CBHembra;
     private javax.swing.JComboBox<String> CBRancho;
     private javax.swing.JComboBox<String> CBSemental;
