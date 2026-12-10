@@ -27,7 +27,6 @@ CREATE TABLE IF NOT EXISTS `ganatel`.`usuarios` (
     UNIQUE INDEX `username_UNIQUE` (`username` ASC))
     ENGINE = InnoDB;
 
-
 -- -----------------------------------------------------
 -- Table `ganatel`.`ranchos`
 -- -----------------------------------------------------
@@ -47,7 +46,6 @@ CREATE TABLE IF NOT EXISTS `ganatel`.`ranchos` (
     ON DELETE RESTRICT
     ON UPDATE CASCADE)
     ENGINE = InnoDB;
-
 
 -- -----------------------------------------------------
 -- Table `ganatel`.`usuario_rancho`
@@ -70,7 +68,6 @@ CREATE TABLE IF NOT EXISTS `ganatel`.`usuario_rancho` (
     ON UPDATE CASCADE)
     ENGINE = InnoDB;
 
-
 -- -----------------------------------------------------
 -- Table `ganatel`.`razas`
 -- -----------------------------------------------------
@@ -81,7 +78,6 @@ CREATE TABLE IF NOT EXISTS `ganatel`.`razas` (
     PRIMARY KEY (`id_raza`),
     UNIQUE INDEX `nombre_UNIQUE` (`nombre` ASC))
     ENGINE = InnoDB;
-
 
 -- -----------------------------------------------------
 -- Table `ganatel`.`animales`
@@ -126,7 +122,6 @@ CREATE TABLE IF NOT EXISTS `ganatel`.`animales` (
     ON UPDATE CASCADE)
     ENGINE = InnoDB;
 
-
 -- -----------------------------------------------------
 -- Table `ganatel`.`servicios`
 -- -----------------------------------------------------
@@ -160,7 +155,6 @@ CREATE TABLE IF NOT EXISTS `ganatel`.`servicios` (
     ON UPDATE CASCADE)
     ENGINE = InnoDB;
 
-
 -- -----------------------------------------------------
 -- Table `ganatel`.`diagnosticos`
 -- -----------------------------------------------------
@@ -188,7 +182,6 @@ CREATE TABLE IF NOT EXISTS `ganatel`.`diagnosticos` (
     ON UPDATE CASCADE)
     ENGINE = InnoDB;
 
-
 -- -----------------------------------------------------
 -- Table `ganatel`.`partos`
 -- -----------------------------------------------------
@@ -215,7 +208,6 @@ CREATE TABLE IF NOT EXISTS `ganatel`.`partos` (
     ON UPDATE CASCADE)
     ENGINE = InnoDB;
 
-
 -- -----------------------------------------------------
 -- Table `ganatel`.`crias`
 -- -----------------------------------------------------
@@ -241,48 +233,884 @@ CREATE TABLE IF NOT EXISTS `ganatel`.`crias` (
     ON UPDATE CASCADE)
     ENGINE = InnoDB;
 
-
 SET SQL_MODE=@OLD_SQL_MODE;
 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;
 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS;
 
+-- =====================================================
+-- 1. VISTAS DE LOS 4 MÓDULOS
+-- =====================================================
 
--- -----------------------------------------------------
--- DATOS SEMILLA (SEED DATA)
--- -----------------------------------------------------
-INSERT INTO `ganatel`.`usuarios` (`nombre`, `username`, `password`, `rol`) VALUES
-    ('Carlos Mendoza (Dueño)', 'admin', '1234', 'ADMINISTRADOR'),
-    ('Juan Pérez (Caporal)', 'encargado', '1234', 'ENCARGADO'),
-    ('Luis Gómez (Inseminador)', 'tecnico', '1234', 'TECNICO'),
-    ('Dra. Ana Ruiz (Vet)', 'vet', '1234', 'VETERINARIO');
+CREATE OR REPLACE VIEW seguimiento_reproductivo AS
+SELECT
+    servicios.id_servicio,
+    animales.id_rancho,
+    id_hembra,
+    tipo_servicio,
+    fecha_servicio,
+    id_tecnico,
+    servicios.observaciones,
+    animales.numero_arete AS arete_hembra,
+    animales.nombre AS nombre_hembra,
+    id_semental,
+    semental.numero_arete AS arete_semental,
+    semental.nombre AS nombre_semental,
+    codigo_pajilla,
+    id_diagnostico,
+    fecha_diagnostico,
+    resultado AS ultimo_diagnostico,
+    dias_gestacion,
+    fecha_probable_parto
+FROM servicios
+         JOIN animales ON id_hembra = animales.id_animal
+         LEFT JOIN animales AS semental ON id_semental = semental.id_animal
+         LEFT JOIN diagnosticos ON servicios.id_servicio = diagnosticos.id_servicio
+WHERE id_diagnostico IS NULL
+   OR id_diagnostico = (
+    SELECT MAX(id_diagnostico)
+    FROM diagnosticos
+    WHERE id_servicio = servicios.id_servicio
+);
 
-INSERT INTO `ganatel`.`ranchos` (`id_propietario`, `nombre`, `ubicacion`, `hectareas`) VALUES
-    (1, 'Rancho El Aguacate', 'Autlán de Navarro, Jalisco', 120.50),
-    (1, 'Rancho Santa Rosa', 'El Grullo, Jalisco', 85.00);
+CREATE OR REPLACE VIEW resumen_ranchos AS
+SELECT
+    r.id_rancho AS id_rancho,
+    r.nombre AS rancho,
+    u.nombre AS nombre_propietario,
+    COUNT(DISTINCT CASE WHEN a.estado_reproductivo <> 'INACTIVO' THEN a.id_animal END) AS total_animales_activos,
+    COUNT(DISTINCT ur.id_usuario) AS total_empleados_asignados
+FROM ranchos r
+         JOIN usuarios u ON r.id_propietario = u.id_usuario
+         LEFT JOIN animales a ON r.id_rancho = a.id_rancho
+         LEFT JOIN usuario_rancho ur ON r.id_rancho = ur.id_rancho
+GROUP BY r.id_rancho, r.nombre, u.nombre;
 
-INSERT INTO `ganatel`.`usuario_rancho` (`id_usuario`, `id_rancho`, `fecha_asignacion`) VALUES
-    (2, 1, '2026-12-01'),
-    (3, 1, '2026-12-01'),
-    (4, 1, '2026-12-01'),
-    (4, 2, '2026-12-01');
+CREATE OR REPLACE VIEW vista_inventario_ganado AS
+SELECT
+    a.id_animal,
+    a.id_rancho,
+    a.numero_arete,
+    a.nombre,
+    a.sexo,
+    a.id_raza,
+    r.nombre AS raza,
+    a.fecha_nacimiento,
+    TIMESTAMPDIFF(MONTH, a.fecha_nacimiento, CURDATE()) AS edad_meses,
+    a.peso_actual,
+    a.estado_reproductivo,
+    a.foto,
+    a.id_madre,
+    m.numero_arete AS arete_madre,
+    m.nombre AS nombre_madre,
+    m.foto AS foto_madre,
+    a.id_padre,
+    p.numero_arete AS arete_padre,
+    p.nombre AS nombre_padre,
+    p.foto AS foto_padre
+FROM animales a
+         JOIN razas r ON r.id_raza = a.id_raza
+         LEFT JOIN animales m ON m.id_animal = a.id_madre
+         LEFT JOIN animales p ON p.id_animal = a.id_padre;
 
-INSERT INTO `ganatel`.`razas` (`nombre`, `dias_gestacion`) VALUES
-    ('Holstein', 279),
-    ('Brahman', 292),
-    ('Angus', 283),
-    ('Simmental', 289),
-    ('Suizo Pardo', 288),
-    ('Charolais', 285);
+CREATE OR REPLACE VIEW historial_partos_crias AS
+SELECT
+    p.id_parto,
+    c.id_cria,
+    m.id_rancho,
+    p.fecha_parto,
+    p.tipo_parto,
+    p.observaciones,
+    m.id_animal AS id_madre,
+    m.numero_arete AS arete_madre,
+    m.nombre AS nombre_madre,
+    rz.nombre AS raza_madre,
+    m.foto AS foto_madre,
+    s.id_semental AS id_padre,
+    s.tipo_servicio,
+    s.codigo_pajilla,
+    c.id_animal AS id_animal_cria,
+    c.sexo AS sexo_cria,
+    c.peso_nacer,
+    c.estado_nacimiento,
+    u.nombre AS veterinario
+FROM partos p
+         JOIN servicios s ON p.id_servicio = s.id_servicio
+         JOIN animales m ON s.id_hembra = m.id_animal
+         JOIN razas rz ON m.id_raza = rz.id_raza
+         JOIN crias c ON p.id_parto = c.id_parto
+         JOIN usuarios u ON p.id_veterinario = u.id_usuario;
 
-INSERT INTO `ganatel`.`animales` (`id_rancho`, `id_raza`, `numero_arete`, `nombre`, `sexo`, `fecha_nacimiento`, `peso_actual`, `estado_reproductivo`) VALUES
-    (1, 2, 'AG-001', 'Tormenta', 'MACHO', '2022-03-15', 780.00, 'SEMENTAL'),
-    (1, 2, 'AG-002', 'Estrella', 'HEMBRA', '2023-05-10', 460.00, 'VACIA'),
-    (1, 1, 'AG-003', 'Manchas', 'HEMBRA', '2022-11-20', 510.00, 'SERVIDA'),
-    (1, 3, 'AG-004', 'Canela', 'HEMBRA', '2023-01-08', 495.00, 'GESTANTE');
+-- =====================================================
+-- 2. PROCEDIMIENTOS ALMACENADOS DE LOS 4 MÓDULOS
+-- =====================================================
 
-INSERT INTO `ganatel`.`servicios` (`id_hembra`, `id_semental`, `tipo_servicio`, `codigo_pajilla`, `fecha_servicio`, `id_tecnico`, `observaciones`) VALUES
-    (3, 1, 'MONTA_NATURAL', NULL, '2026-11-15', 3, 'Servicio sin complicaciones en corral 2'),
-    (4, NULL, 'INSEMINACION_ARTIFICIAL', 'PAJ-ANG-449', '2026-04-10', 3, 'Pajilla importada Angus Black #449');
+DELIMITER $$
 
-INSERT INTO `ganatel`.`diagnosticos` (`id_servicio`, `fecha_diagnostico`, `resultado`, `dias_gestacion`, `fecha_probable_parto`, `id_veterinario`, `observaciones`) VALUES
-    (2, '2026-05-25', 'POSITIVO', 45, '2027-01-18', 4, 'Confirmada por palpación rectal');
+-- Procedimiento: registrar_servicio
+DROP PROCEDURE IF EXISTS registrar_servicio$$
+CREATE PROCEDURE registrar_servicio (
+    IN accion VARCHAR(10),
+    IN id_servicio INT,
+    IN id_hembra INT,
+    IN id_semental INT,
+    IN tipo_servicio VARCHAR(30),
+    IN codigo_pajilla VARCHAR(50),
+    IN fecha_servicio DATE,
+    IN id_tecnico INT,
+    IN observaciones VARCHAR(255),
+    OUT estado INT,
+    OUT mensaje VARCHAR(255)
+)
+BEGIN
+    DECLARE sexo_hembra VARCHAR(10);
+        DECLARE estado_hembra VARCHAR(20);
+        DECLARE rancho_hembra INT;
+        DECLARE sexo_semental VARCHAR(10);
+        DECLARE estado_semental VARCHAR(20);
+        DECLARE rancho_semental INT;
+
+        DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        SET estado = 0;
+        SET mensaje = 'Error interno de SQL (verifique datos, tipos o integridad referencial).';
+    END;
+
+    START TRANSACTION;
+
+    CASE UPPER(accion)
+        WHEN 'I' THEN
+            SELECT sexo, estado_reproductivo, id_rancho
+            INTO sexo_hembra, estado_hembra, rancho_hembra
+            FROM animales
+            WHERE id_animal = id_hembra;
+
+            IF sexo_hembra IS NULL OR sexo_hembra <> 'HEMBRA' THEN
+                ROLLBACK;
+                SET estado = 0;
+                SET mensaje = 'Error: El animal seleccionado no es una HEMBRA valida.';
+            ELSEIF estado_hembra NOT IN ('VACIA', 'LACTANDO') THEN
+                ROLLBACK;
+                SET estado = 0;
+                SET mensaje = 'Error: La hembra debe estar VACIA o LACTANDO para recibir servicio.';
+            ELSEIF UPPER(tipo_servicio) = 'MONTA_NATURAL' THEN
+                SELECT sexo, estado_reproductivo, id_rancho
+                INTO sexo_semental, estado_semental, rancho_semental
+                FROM animales
+                WHERE id_animal = id_semental;
+
+                IF sexo_semental IS NULL OR sexo_semental <> 'MACHO' THEN
+                    ROLLBACK;
+                    SET estado = 0;
+                    SET mensaje = 'Error: Debe seleccionar un semental MACHO valido.';
+                ELSEIF estado_semental = 'INACTIVO' THEN
+                    ROLLBACK;
+                    SET estado = 0;
+                    SET mensaje = 'Error: El semental seleccionado esta INACTIVO.';
+                ELSEIF rancho_semental <> rancho_hembra THEN
+                    ROLLBACK;
+                    SET estado = 0;
+                    SET mensaje = 'Error: El semental debe pertenecer al mismo rancho que la hembra.';
+                ELSE
+                    INSERT INTO servicios (id_hembra, id_semental, tipo_servicio, codigo_pajilla, fecha_servicio, id_tecnico, observaciones)
+                    VALUES (id_hembra, id_semental, 'MONTA_NATURAL', NULL, fecha_servicio, id_tecnico, observaciones);
+
+                    UPDATE animales
+                    SET estado_reproductivo = 'SERVIDA'
+                    WHERE id_animal = id_hembra;
+
+                    COMMIT;
+                    SET estado = 1;
+                    SET mensaje = 'Servicio por monta natural registrado y hembra actualizada a SERVIDA.';
+                END IF;
+
+            ELSEIF UPPER(tipo_servicio) = 'INSEMINACION_ARTIFICIAL' THEN
+                IF codigo_pajilla IS NULL OR TRIM(codigo_pajilla) = '' THEN
+                    ROLLBACK;
+                    SET estado = 0;
+                    SET mensaje = 'Error: Debe ingresar el codigo de pajilla para inseminacion artificial.';
+                ELSE
+                    INSERT INTO servicios (id_hembra, id_semental, tipo_servicio, codigo_pajilla, fecha_servicio, id_tecnico, observaciones)
+                    VALUES (id_hembra, NULL, 'INSEMINACION_ARTIFICIAL', codigo_pajilla, fecha_servicio, id_tecnico, observaciones);
+
+                    UPDATE animales
+                    SET estado_reproductivo = 'SERVIDA'
+                    WHERE id_animal = id_hembra;
+
+                    COMMIT;
+                    SET estado = 1;
+                    SET mensaje = 'Inseminacion artificial registrada y hembra actualizada a SERVIDA.';
+                END IF;
+            ELSE
+                ROLLBACK;
+                SET estado = 0;
+                SET mensaje = 'Tipo de servicio no valido.';
+            END IF;
+
+        WHEN 'U' THEN
+            IF UPPER(tipo_servicio) = 'MONTA_NATURAL' THEN
+                SET codigo_pajilla = NULL;
+            ELSE
+                SET id_semental = NULL;
+            END IF;
+
+            UPDATE servicios
+            SET servicios.tipo_servicio = UPPER(tipo_servicio),
+                servicios.id_semental = id_semental,
+                servicios.codigo_pajilla = codigo_pajilla,
+                servicios.fecha_servicio = fecha_servicio,
+                servicios.observaciones = observaciones
+            WHERE servicios.id_servicio = id_servicio;
+
+            IF ROW_COUNT() > 0 THEN
+                COMMIT;
+                SET estado = 1;
+                SET mensaje = 'Servicio actualizado correctamente.';
+            ELSE
+                ROLLBACK;
+                SET estado = 0;
+                SET mensaje = 'No se actualizo: el id no existe o los datos son identicos.';
+            END IF;
+
+        WHEN 'D' THEN
+            DELETE FROM servicios
+            WHERE servicios.id_servicio = id_servicio;
+
+            IF ROW_COUNT() > 0 THEN
+                COMMIT;
+                SET estado = 1;
+                SET mensaje = 'Servicio eliminado correctamente.';
+            ELSE
+                ROLLBACK;
+                SET estado = 0;
+                SET mensaje = 'No se elimino: el id del servicio no existe.';
+            END IF;
+
+        ELSE
+            ROLLBACK;
+            SET estado = 0;
+            SET mensaje = 'Accion no valida. Use I, U o D.';
+        END CASE;
+    END$$
+
+-- Procedimiento: registrar_diagnostico
+    DROP PROCEDURE IF EXISTS registrar_diagnostico$$
+    CREATE PROCEDURE registrar_diagnostico (
+        IN accion VARCHAR(10),
+        IN id_diagnostico INT,
+        IN id_servicio INT,
+        IN fecha_diagnostico DATE,
+        IN resultado VARCHAR(20),
+        IN dias_gestacion INT,
+        IN fecha_probable_parto DATE,
+        IN id_veterinario INT,
+        IN observaciones VARCHAR(255),
+        OUT estado INT,
+        OUT mensaje VARCHAR(255)
+    )
+    BEGIN
+        DECLARE hembra_id INT;
+            DECLARE fecha_serv DATE;
+            DECLARE dias_raza INT;
+
+            DECLARE EXIT HANDLER FOR SQLEXCEPTION
+        BEGIN
+            ROLLBACK;
+            SET estado = 0;
+            SET mensaje = 'Error interno de SQL (verifique datos, tipos o integridad referencial).';
+        END;
+
+        START TRANSACTION;
+
+        CASE UPPER(accion)
+            WHEN 'I' THEN
+                SELECT servicios.id_hembra, servicios.fecha_servicio, razas.dias_gestacion
+                INTO hembra_id, fecha_serv, dias_raza
+                FROM servicios
+                    JOIN animales ON servicios.id_hembra = animales.id_animal
+                    JOIN razas ON animales.id_raza = razas.id_raza
+                                                     WHERE servicios.id_servicio = id_servicio;
+
+                IF hembra_id IS NULL THEN
+                    ROLLBACK;
+                    SET estado = 0;
+                    SET mensaje = 'Error: El servicio seleccionado no existe.';
+                ELSE
+                    IF UPPER(resultado) = 'POSITIVO' AND fecha_probable_parto IS NULL THEN
+                        SET fecha_probable_parto = DATE_ADD(fecha_serv, INTERVAL dias_raza DAY);
+                    END IF;
+
+                    IF UPPER(resultado) = 'NEGATIVO' THEN
+                        SET dias_gestacion = NULL;
+                        SET fecha_probable_parto = NULL;
+                    END IF;
+
+                    INSERT INTO diagnosticos (id_servicio, fecha_diagnostico, resultado, dias_gestacion, fecha_probable_parto, id_veterinario, observaciones)
+                    VALUES (id_servicio, fecha_diagnostico, UPPER(resultado), dias_gestacion, fecha_probable_parto, id_veterinario, observaciones);
+
+                    IF UPPER(resultado) = 'POSITIVO' THEN
+                        UPDATE animales
+                        SET estado_reproductivo = 'GESTANTE'
+                        WHERE id_animal = hembra_id;
+                    ELSEIF UPPER(resultado) = 'NEGATIVO' THEN
+                        UPDATE animales
+                        SET estado_reproductivo = 'VACIA'
+                        WHERE id_animal = hembra_id;
+                    END IF;
+
+                    COMMIT;
+                    SET estado = 1;
+                    SET mensaje = 'Diagnostico registrado y estado de la hembra actualizado.';
+                END IF;
+
+            WHEN 'U' THEN
+                UPDATE diagnosticos
+                SET diagnosticos.fecha_diagnostico = fecha_diagnostico,
+                    diagnosticos.resultado = UPPER(resultado),
+                    diagnosticos.dias_gestacion = dias_gestacion,
+                    diagnosticos.fecha_probable_parto = fecha_probable_parto,
+                    diagnosticos.observaciones = observaciones
+                WHERE diagnosticos.id_diagnostico = id_diagnostico;
+
+                IF ROW_COUNT() > 0 THEN
+                    SELECT servicios.id_hembra
+                    INTO hembra_id
+                    FROM diagnosticos
+                             JOIN servicios ON diagnosticos.id_servicio = servicios.id_servicio
+                    WHERE diagnosticos.id_diagnostico = id_diagnostico;
+
+                    IF UPPER(resultado) = 'POSITIVO' THEN
+                        UPDATE animales SET estado_reproductivo = 'GESTANTE' WHERE id_animal = hembra_id;
+                    ELSEIF UPPER(resultado) = 'NEGATIVO' THEN
+                        UPDATE animales SET estado_reproductivo = 'VACIA' WHERE id_animal = hembra_id;
+                    END IF;
+
+                    COMMIT;
+                    SET estado = 1;
+                    SET mensaje = 'Diagnostico actualizado correctamente.';
+                ELSE
+                    ROLLBACK;
+                    SET estado = 0;
+                    SET mensaje = 'No se actualizo: el id no existe o los datos son identicos.';
+                END IF;
+
+            WHEN 'D' THEN
+                DELETE FROM diagnosticos
+                WHERE diagnosticos.id_diagnostico = id_diagnostico;
+
+                IF ROW_COUNT() > 0 THEN
+                    COMMIT;
+                    SET estado = 1;
+                    SET mensaje = 'Diagnostico eliminado correctamente.';
+                ELSE
+                    ROLLBACK;
+                    SET estado = 0;
+                    SET mensaje = 'No se elimino: el id del diagnostico no existe.';
+                END IF;
+
+            ELSE
+                ROLLBACK;
+                SET estado = 0;
+                SET mensaje = 'Accion no valida. Use I, U o D.';
+            END CASE;
+        END$$
+
+-- Procedimiento: guardar_rancho
+        DROP PROCEDURE IF EXISTS guardar_rancho$$
+        CREATE PROCEDURE guardar_rancho(
+            IN  p_id_rancho      INT,
+            IN  p_id_propietario INT,
+            IN  p_nombre         VARCHAR(100),
+            IN  p_ubicacion      VARCHAR(150),
+            IN  p_hectareas      DECIMAL(10,2),
+            IN  p_activo         TINYINT(1),
+            IN  p_logo           LONGBLOB,
+            OUT p_estado         INT,
+            OUT p_mensaje        VARCHAR(255)
+        )
+        BEGIN
+            IF p_id_rancho IS NULL OR p_id_rancho = 0 THEN
+                INSERT INTO ranchos (id_propietario, nombre, ubicacion, hectareas, activo, logo)
+                VALUES (p_id_propietario, p_nombre, p_ubicacion, p_hectareas, IFNULL(p_activo, 1), p_logo);
+                SET p_estado = 1;
+                SET p_mensaje = 'Rancho registrado correctamente.';
+            ELSE
+                UPDATE ranchos
+                SET id_propietario = p_id_propietario,
+                    nombre         = p_nombre,
+                    ubicacion      = p_ubicacion,
+                    hectareas      = p_hectareas,
+                    activo         = IFNULL(p_activo, activo),
+                    logo           = IFNULL(p_logo, logo)
+                WHERE id_rancho = p_id_rancho;
+                SET p_estado = 1;
+                SET p_mensaje = 'Rancho actualizado correctamente.';
+            END IF;
+            END$$
+
+-- Procedimiento: desactivar_rancho
+            DROP PROCEDURE IF EXISTS desactivar_rancho$$
+            CREATE PROCEDURE desactivar_rancho(
+                IN  p_id_rancho INT,
+                OUT p_estado    INT,
+                OUT p_mensaje   VARCHAR(255)
+            )
+            BEGIN
+                UPDATE ranchos
+                SET activo = 0
+                WHERE id_rancho = p_id_rancho;
+
+                IF ROW_COUNT() > 0 THEN
+                    SET p_estado = 1;
+                    SET p_mensaje = 'Rancho marcado como inactivo.';
+                ELSE
+                    SET p_estado = 0;
+                    SET p_mensaje = 'No se encontró un rancho con ese ID.';
+                END IF;
+                END$$
+
+-- Procedimiento: guardar_usuario
+                DROP PROCEDURE IF EXISTS guardar_usuario$$
+                CREATE PROCEDURE guardar_usuario(
+                    IN  p_id_usuario INT,
+                    IN  p_nombre     VARCHAR(100),
+                    IN  p_username   VARCHAR(50),
+                    IN  p_password   VARCHAR(255),
+                    IN  p_rol        VARCHAR(50),
+                    IN  p_activo     TINYINT(1),
+                    IN  p_foto       LONGBLOB,
+                    OUT p_estado     INT,
+                    OUT p_mensaje    VARCHAR(255)
+                )
+                BEGIN
+                    DECLARE v_repetido INT DEFAULT 0;
+                            SELECT COUNT(*)
+                                INTO v_repetido
+    FROM usuarios
+    WHERE username = p_username
+      AND id_usuario <> IFNULL(p_id_usuario, 0);
+                            IF v_repetido > 0 THEN
+                            SET p_estado = 0;
+                            SET p_mensaje = 'Ese username ya existe.';
+                            ELSEIF p_id_usuario IS NULL OR p_id_usuario = 0 THEN
+                            INSERT INTO usuarios (nombre, username, password, rol, activo, foto)
+                            VALUES (p_nombre, p_username, p_password, p_rol, IFNULL(p_activo, 1), p_foto);
+                            SET p_estado = 1;
+                            SET p_mensaje = 'Usuario registrado correctamente.';
+                            ELSE
+                                       UPDATE usuarios
+                            SET nombre   = p_nombre,
+            username = p_username,
+            password = IF(p_password IS NULL OR p_password = '', password, p_password),
+            rol      = p_rol,
+            activo   = IFNULL(p_activo, activo),
+            foto     = IFNULL(p_foto, foto)
+        WHERE id_usuario = p_id_usuario;
+                            SET p_estado = 1;
+                            SET p_mensaje = 'Usuario actualizado correctamente.';
+                            END IF;
+                            END$$
+
+-- Procedimiento: desactivar_usuario
+                                       DROP PROCEDURE IF EXISTS desactivar_usuario$$
+                            CREATE PROCEDURE desactivar_usuario(
+                            IN  p_id_usuario INT,
+    OUT p_estado     INT,
+    OUT p_mensaje    VARCHAR(255)
+)
+                    BEGIN
+                        UPDATE usuarios
+                        SET activo = 0
+                        WHERE id_usuario = p_id_usuario;
+
+                        IF ROW_COUNT() > 0 THEN
+                            SET p_estado = 1;
+                            SET p_mensaje = 'Usuario marcado como inactivo.';
+                        ELSE
+                            SET p_estado = 0;
+                            SET p_mensaje = 'No se encontró un usuario con ese ID.';
+                        END IF;
+                        END$$
+
+-- Procedimiento: proceso_registrar_animal
+                        DROP PROCEDURE IF EXISTS proceso_registrar_animal$$
+                        CREATE PROCEDURE proceso_registrar_animal(
+                            IN  p_id_rancho        INT,
+                            IN  p_id_raza          INT,
+                            IN  p_id_madre         INT,
+                            IN  p_id_padre         INT,
+                            IN  p_numero_arete     VARCHAR(30),
+                            IN  p_nombre           VARCHAR(60),
+                            IN  p_sexo             VARCHAR(10),
+                            IN  p_fecha_nacimiento DATE,
+                            IN  p_peso             DECIMAL(7,2),
+                            IN  p_estado_repro     VARCHAR(20),
+                            IN  p_foto             LONGBLOB,
+                            OUT p_estado           INT,
+                            OUT p_mensaje          VARCHAR(255))
+                            main: BEGIN
+                            DECLARE v_cuenta  INT DEFAULT 0;
+                                DECLARE v_sexo_p  VARCHAR(10) DEFAULT NULL;
+                                DECLARE v_rancho_p INT DEFAULT NULL;
+                                DECLARE EXIT HANDLER FOR SQLEXCEPTION
+                            BEGIN
+                                SET p_estado = -1;
+                                SET p_mensaje = 'Error interno al registrar el animal';
+                            END;
+
+                            SELECT COUNT(*) INTO v_cuenta FROM ranchos
+                            WHERE id_rancho = p_id_rancho AND activo = 1;
+                            IF v_cuenta = 0 THEN
+                                SET p_estado = 0; SET p_mensaje = 'El rancho no existe o está inactivo';
+                                LEAVE main;
+                            END IF;
+
+                            SELECT COUNT(*) INTO v_cuenta FROM razas WHERE id_raza = p_id_raza;
+                            IF v_cuenta = 0 THEN
+                                SET p_estado = 0; SET p_mensaje = 'La raza seleccionada no existe';
+                                LEAVE main;
+                            END IF;
+
+                            IF p_numero_arete IS NULL OR TRIM(p_numero_arete) = '' THEN
+                                SET p_estado = 0; SET p_mensaje = 'El número de arete es obligatorio';
+                                LEAVE main;
+                            END IF;
+                            SELECT COUNT(*) INTO v_cuenta FROM animales
+                            WHERE id_rancho = p_id_rancho AND numero_arete = TRIM(p_numero_arete);
+                            IF v_cuenta > 0 THEN
+                                SET p_estado = 0; SET p_mensaje = 'Ya existe un animal con ese arete en este rancho';
+                                LEAVE main;
+                            END IF;
+
+                            IF p_sexo NOT IN ('HEMBRA', 'MACHO') THEN
+                                SET p_estado = 0; SET p_mensaje = 'El sexo debe ser HEMBRA o MACHO';
+                                LEAVE main;
+                            END IF;
+                            IF p_sexo = 'MACHO' AND p_estado_repro NOT IN ('SEMENTAL', 'CRIA') THEN
+                                SET p_estado = 0; SET p_mensaje = 'Un macho solo puede registrarse como SEMENTAL o CRIA';
+                                LEAVE main;
+                            END IF;
+                            IF p_sexo = 'HEMBRA' AND p_estado_repro NOT IN ('CRIA', 'VACIA', 'SERVIDA', 'GESTANTE', 'LACTANDO') THEN
+                                SET p_estado = 0; SET p_mensaje = 'Una hembra no puede ser SEMENTAL ni registrarse como INACTIVA';
+                                LEAVE main;
+                            END IF;
+
+                            IF p_fecha_nacimiento IS NULL OR p_fecha_nacimiento > CURDATE() THEN
+                                SET p_estado = 0; SET p_mensaje = 'La fecha de nacimiento no es válida';
+                                LEAVE main;
+                            END IF;
+                            IF p_peso IS NULL OR p_peso <= 0 THEN
+                                SET p_estado = 0; SET p_mensaje = 'El peso debe ser mayor a cero';
+                                LEAVE main;
+                            END IF;
+
+                            IF p_id_madre IS NOT NULL THEN
+                                SELECT sexo, id_rancho INTO v_sexo_p, v_rancho_p
+                                FROM animales WHERE id_animal = p_id_madre;
+                                IF v_sexo_p IS NULL OR v_sexo_p <> 'HEMBRA' OR v_rancho_p <> p_id_rancho THEN
+                                    SET p_estado = 0; SET p_mensaje = 'La madre debe ser una HEMBRA de este rancho';
+                                    LEAVE main;
+                                END IF;
+                            END IF;
+
+                            SET v_sexo_p = NULL;
+                            SET v_rancho_p = NULL;
+                            IF p_id_padre IS NOT NULL THEN
+                                SELECT sexo, id_rancho INTO v_sexo_p, v_rancho_p
+                                FROM animales WHERE id_animal = p_id_padre;
+                                IF v_sexo_p IS NULL OR v_sexo_p <> 'MACHO' OR v_rancho_p <> p_id_rancho THEN
+                                    SET p_estado = 0; SET p_mensaje = 'El padre debe ser un MACHO de este rancho';
+                                    LEAVE main;
+                                END IF;
+                            END IF;
+
+                            INSERT INTO animales (id_rancho, id_raza, id_madre, id_padre, numero_arete, nombre,
+                                                  sexo, fecha_nacimiento, peso_actual, estado_reproductivo, foto)
+                            VALUES (p_id_rancho, p_id_raza, p_id_madre, p_id_padre, TRIM(p_numero_arete),
+                                    NULLIF(TRIM(p_nombre), ''), p_sexo, p_fecha_nacimiento, p_peso,
+                                    p_estado_repro, p_foto);
+
+                            SET p_estado = 1;
+                            SET p_mensaje = 'Animal registrado correctamente';
+                            END$$
+
+-- Procedimiento: proceso_actualizar_animal
+                            DROP PROCEDURE IF EXISTS proceso_actualizar_animal$$
+                            CREATE PROCEDURE proceso_actualizar_animal(
+                                IN  p_id_animal        INT,
+                                IN  p_id_raza          INT,
+                                IN  p_id_madre         INT,
+                                IN  p_id_padre         INT,
+                                IN  p_numero_arete     VARCHAR(30),
+                                IN  p_nombre           VARCHAR(60),
+                                IN  p_sexo             VARCHAR(10),
+                                IN  p_fecha_nacimiento DATE,
+                                IN  p_peso             DECIMAL(7,2),
+                                IN  p_estado_repro     VARCHAR(20),
+                                IN  p_foto             LONGBLOB,
+                                OUT p_estado           INT,
+                                OUT p_mensaje          VARCHAR(255))
+                                main: BEGIN
+                                DECLARE v_cuenta   INT DEFAULT 0;
+                                    DECLARE v_rancho   INT DEFAULT NULL;
+                                    DECLARE v_sexo_act VARCHAR(10) DEFAULT NULL;
+                                    DECLARE v_sexo_p   VARCHAR(10) DEFAULT NULL;
+                                    DECLARE v_rancho_p INT DEFAULT NULL;
+                                    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+                                BEGIN
+                                    SET p_estado = -1;
+                                    SET p_mensaje = 'Error interno al actualizar el animal';
+                                END;
+
+                                SELECT id_rancho, sexo INTO v_rancho, v_sexo_act
+                                FROM animales WHERE id_animal = p_id_animal;
+                                IF v_rancho IS NULL THEN
+                                    SET p_estado = 0; SET p_mensaje = 'El animal no existe';
+                                    LEAVE main;
+                                END IF;
+
+                                SELECT COUNT(*) INTO v_cuenta FROM razas WHERE id_raza = p_id_raza;
+                                IF v_cuenta = 0 THEN
+                                    SET p_estado = 0; SET p_mensaje = 'La raza seleccionada no existe';
+                                    LEAVE main;
+                                END IF;
+
+                                IF p_numero_arete IS NULL OR TRIM(p_numero_arete) = '' THEN
+                                    SET p_estado = 0; SET p_mensaje = 'El número de arete es obligatorio';
+                                    LEAVE main;
+                                END IF;
+                                SELECT COUNT(*) INTO v_cuenta FROM animales
+                                WHERE id_rancho = v_rancho AND numero_arete = TRIM(p_numero_arete)
+                                  AND id_animal <> p_id_animal;
+                                IF v_cuenta > 0 THEN
+                                    SET p_estado = 0; SET p_mensaje = 'Ya existe otro animal con ese arete en este rancho';
+                                    LEAVE main;
+                                END IF;
+
+                                IF p_sexo NOT IN ('HEMBRA', 'MACHO') THEN
+                                    SET p_estado = 0; SET p_mensaje = 'El sexo debe ser HEMBRA o MACHO';
+                                    LEAVE main;
+                                END IF;
+                                IF p_sexo = 'MACHO' AND p_estado_repro NOT IN ('SEMENTAL', 'CRIA', 'INACTIVO') THEN
+                                    SET p_estado = 0; SET p_mensaje = 'Un macho solo puede ser SEMENTAL, CRIA o INACTIVO';
+                                    LEAVE main;
+                                END IF;
+                                IF p_sexo = 'HEMBRA' AND p_estado_repro NOT IN ('CRIA', 'VACIA', 'SERVIDA', 'GESTANTE', 'LACTANDO', 'INACTIVO') THEN
+                                    SET p_estado = 0; SET p_mensaje = 'Una hembra no puede ser SEMENTAL';
+                                    LEAVE main;
+                                END IF;
+
+                                IF p_sexo <> v_sexo_act THEN
+                                    SELECT (SELECT COUNT(*) FROM animales
+                                            WHERE id_madre = p_id_animal OR id_padre = p_id_animal)
+                                               + (SELECT COUNT(*) FROM servicios
+                                                  WHERE id_hembra = p_id_animal OR id_semental = p_id_animal)
+                                    INTO v_cuenta;
+                                    IF v_cuenta > 0 THEN
+                                        SET p_estado = 0; SET p_mensaje = 'No se puede cambiar el sexo: el animal tiene crías o servicios';
+                                        LEAVE main;
+                                    END IF;
+                                END IF;
+
+                                IF p_fecha_nacimiento IS NULL OR p_fecha_nacimiento > CURDATE() THEN
+                                    SET p_estado = 0; SET p_mensaje = 'La fecha de nacimiento no es válida';
+                                    LEAVE main;
+                                END IF;
+                                IF p_peso IS NULL OR p_peso <= 0 THEN
+                                    SET p_estado = 0; SET p_mensaje = 'El peso debe ser mayor a cero';
+                                    LEAVE main;
+                                END IF;
+
+                                IF p_id_madre IS NOT NULL THEN
+                                    IF p_id_madre = p_id_animal THEN
+                                        SET p_estado = 0; SET p_mensaje = 'Un animal no puede ser su propia madre';
+                                        LEAVE main;
+                                    END IF;
+                                    SELECT sexo, id_rancho INTO v_sexo_p, v_rancho_p
+                                    FROM animales WHERE id_animal = p_id_madre;
+                                    IF v_sexo_p IS NULL OR v_sexo_p <> 'HEMBRA' OR v_rancho_p <> v_rancho THEN
+                                        SET p_estado = 0; SET p_mensaje = 'La madre debe ser una HEMBRA de este rancho';
+                                        LEAVE main;
+                                    END IF;
+                                END IF;
+
+                                SET v_sexo_p = NULL;
+                                SET v_rancho_p = NULL;
+                                IF p_id_padre IS NOT NULL THEN
+                                    IF p_id_padre = p_id_animal THEN
+                                        SET p_estado = 0; SET p_mensaje = 'Un animal no puede ser su propio padre';
+                                        LEAVE main;
+                                    END IF;
+                                    SELECT sexo, id_rancho INTO v_sexo_p, v_rancho_p
+                                    FROM animales WHERE id_animal = p_id_padre;
+                                    IF v_sexo_p IS NULL OR v_sexo_p <> 'MACHO' OR v_rancho_p <> v_rancho THEN
+                                        SET p_estado = 0; SET p_mensaje = 'El padre debe ser un MACHO de este rancho';
+                                        LEAVE main;
+                                    END IF;
+                                END IF;
+
+                                UPDATE animales
+                                SET id_raza             = p_id_raza,
+                                    id_madre            = p_id_madre,
+                                    id_padre            = p_id_padre,
+                                    numero_arete        = TRIM(p_numero_arete),
+                                    nombre              = NULLIF(TRIM(p_nombre), ''),
+                                    sexo                = p_sexo,
+                                    fecha_nacimiento    = p_fecha_nacimiento,
+                                    peso_actual         = p_peso,
+                                    estado_reproductivo = p_estado_repro,
+                                    foto                = COALESCE(p_foto, foto)
+                                WHERE id_animal = p_id_animal;
+
+                                SET p_estado = 1;
+                                SET p_mensaje = 'Animal actualizado correctamente';
+                                END$$
+
+-- Procedimiento: proceso_baja_animal
+                                DROP PROCEDURE IF EXISTS proceso_baja_animal$$
+                                CREATE PROCEDURE proceso_baja_animal(
+                                    IN  p_id_animal INT,
+                                    OUT p_estado    INT,
+                                    OUT p_mensaje   VARCHAR(255))
+                                    main: BEGIN
+                                    DECLARE v_estado_actual VARCHAR(20) DEFAULT NULL;
+                                        DECLARE EXIT HANDLER FOR SQLEXCEPTION
+                                    BEGIN
+                                        SET p_estado = -1;
+                                        SET p_mensaje = 'Error interno al dar de baja el animal';
+                                    END;
+
+                                    SELECT estado_reproductivo INTO v_estado_actual
+                                    FROM animales WHERE id_animal = p_id_animal;
+
+                                    IF v_estado_actual IS NULL THEN
+                                        SET p_estado = 0; SET p_mensaje = 'El animal no existe';
+                                        LEAVE main;
+                                    END IF;
+                                    IF v_estado_actual = 'INACTIVO' THEN
+                                        SET p_estado = 0; SET p_mensaje = 'El animal ya estaba dado de baja';
+                                        LEAVE main;
+                                    END IF;
+
+                                    UPDATE animales SET estado_reproductivo = 'INACTIVO' WHERE id_animal = p_id_animal;
+
+                                    SET p_estado = 1;
+                                    SET p_mensaje = 'Animal dado de baja correctamente';
+                                    END$$
+
+-- Procedimiento: gestionar_parto
+                                    DROP PROCEDURE IF EXISTS `gestionar_parto`$$
+CREATE PROCEDURE `gestionar_parto` (
+    IN `p_accion` VARCHAR(10),
+    IN `p_id_parto` INT,
+    IN `p_id_servicio` INT,
+    IN `p_fecha_parto` DATE,
+    IN `p_tipo_parto` VARCHAR(20),
+    IN `p_id_veterinario` INT,
+    IN `p_observaciones` VARCHAR(255),
+    IN `p_sexo_cria` VARCHAR(10),
+    IN `p_peso_nacer` DECIMAL(6,2),
+    IN `p_estado_nacimiento` VARCHAR(10),
+    IN `p_arete_cria` VARCHAR(30),
+    IN `p_nombre_cria` VARCHAR(60),
+    IN `p_foto_cria` LONGBLOB,
+    OUT `p_estado` INT,
+    OUT `p_mensaje` VARCHAR(255)
+)
+BEGIN
+    DECLARE v_id_rancho INT;
+    DECLARE v_id_raza INT;
+    DECLARE v_id_madre INT;
+    DECLARE v_id_padre INT;
+    DECLARE v_id_parto_nuevo INT;
+    DECLARE v_id_animal_nuevo INT;
+    DECLARE v_afectados INT DEFAULT 0;
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        SET p_estado = 0;
+        SET p_mensaje = 'Error interno de SQL (verifique duplicados, tipos o integridad referencial).';
+    END;
+
+    START TRANSACTION;
+
+    CASE UPPER(p_accion)
+        WHEN 'I' THEN
+            SELECT m.id_rancho, m.id_raza, s.id_hembra, s.id_semental
+            INTO v_id_rancho, v_id_raza, v_id_madre, v_id_padre
+            FROM servicios s
+            JOIN animales m ON s.id_hembra = m.id_animal
+            WHERE s.id_servicio = p_id_servicio;
+
+            INSERT INTO partos (id_servicio, fecha_parto, tipo_parto, id_veterinario, observaciones)
+            VALUES (p_id_servicio, p_fecha_parto, p_tipo_parto, p_id_veterinario, p_observaciones);
+            SET v_id_parto_nuevo = LAST_INSERT_ID();
+
+            IF p_estado_nacimiento = 'VIVA' THEN
+                INSERT INTO animales (id_rancho, id_raza, id_madre, id_padre, numero_arete, nombre, sexo, fecha_nacimiento, peso_actual, estado_reproductivo, foto)
+                VALUES (v_id_rancho, v_id_raza, v_id_madre, v_id_padre, p_arete_cria, p_nombre_cria, p_sexo_cria, p_fecha_parto, p_peso_nacer, 'CRIA', p_foto_cria);
+                SET v_id_animal_nuevo = LAST_INSERT_ID();
+            ELSE
+                SET v_id_animal_nuevo = NULL;
+            END IF;
+
+            INSERT INTO crias (id_parto, id_animal, sexo, peso_nacer, estado_nacimiento)
+            VALUES (v_id_parto_nuevo, v_id_animal_nuevo, p_sexo_cria, p_peso_nacer, p_estado_nacimiento);
+
+            UPDATE animales
+            SET estado_reproductivo = 'LACTANDO'
+            WHERE id_animal = v_id_madre;
+
+            SET p_estado = 1;
+            SET p_mensaje = 'Parto y cria registrados correctamente.';
+
+        WHEN 'U' THEN
+            UPDATE partos
+            SET fecha_parto   = p_fecha_parto,
+                tipo_parto    = p_tipo_parto,
+                observaciones = p_observaciones
+            WHERE id_parto = p_id_parto;
+            SET v_afectados = ROW_COUNT();
+
+            UPDATE crias
+            SET sexo       = p_sexo_cria,
+                peso_nacer = p_peso_nacer
+            WHERE id_parto = p_id_parto;
+            SET v_afectados = v_afectados + ROW_COUNT();
+
+            UPDATE animales a
+            JOIN crias c ON a.id_animal = c.id_animal
+            SET a.sexo = p_sexo_cria
+            WHERE c.id_parto = p_id_parto;
+            SET v_afectados = v_afectados + ROW_COUNT();
+
+            IF v_afectados > 0 THEN
+                SET p_estado = 1;
+                SET p_mensaje = 'Parto y datos de cria actualizados correctamente.';
+            ELSE
+                SET p_estado = 0;
+                SET p_mensaje = 'No se actualizo: el id no existe o los datos son los mismos.';
+            END IF;
+
+        WHEN 'D' THEN
+            DELETE FROM partos
+            WHERE id_parto = p_id_parto;
+
+            IF ROW_COUNT() > 0 THEN
+                SET p_estado = 1;
+                SET p_mensaje = 'Parto eliminado correctamente.';
+            ELSE
+                SET p_estado = 0;
+                SET p_mensaje = 'No se elimino: el id del parto no existe.';
+            END IF;
+
+        ELSE
+            SET p_estado = 0;
+            SET p_mensaje = 'Accion no valida. Use I, U o D.';
+    END CASE;
+
+    COMMIT;
+END$$
+
+                                        DELIMITER ;
