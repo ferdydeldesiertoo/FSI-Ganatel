@@ -6,6 +6,8 @@ package com.ganatel;
 
 import com.formdev.flatlaf.FlatLightLaf;
 import java.awt.Color;
+import java.sql.ResultSet;
+import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import javax.swing.*;
@@ -54,6 +56,7 @@ public class FPartos extends javax.swing.JFrame {
         if (cnx.conectar("localhost", "ganatel", "root", "") == 1) {
             cargarRanchosUsuario();
             cargarTablaPartos();
+            cargarEstadisticasRancho();
         } else {
             JOptionPane.showMessageDialog(this, "Error al conectar con la BD");
             System.exit(0);
@@ -73,62 +76,6 @@ public class FPartos extends javax.swing.JFrame {
         datePicker.setDateSelectionAble(date -> !date.isAfter(LocalDate.now()));
         datePicker.setEditor(formattedFecha);
         datePicker.setSelectedDate(LocalDate.now());
-    }
-
-    public boolean validarCampos() {
-        boolean esValido = true;
-
-        for (JComponent component : camposValidar) {
-            boolean esCampoValido = true;
-            String errorMessage = "";
-
-            // Si está deshabilitado limpiar y saltar
-            if (!component.isEnabled()) {
-                component.putClientProperty("JComponent.outline", null);
-                component.setToolTipText(null);
-                continue;
-            }
-
-            if (component instanceof JTextField textField) {
-                String text = textField.getText().trim();
-
-                if (component == formattedFecha) {
-                    if (datePicker.getSelectedDate() == null || text.isEmpty()) {
-                        esCampoValido = false;
-                        errorMessage = "Seleccione una fecha válida en el calendario";
-                    }
-                } else if (text.isEmpty()) {
-                    esCampoValido = false;
-                    errorMessage = "Este campo es obligatorio";
-                } else if (component == textFieldPeso) {
-                    try {
-                        double peso = Double.parseDouble(text);
-                        if (peso <= 0 || peso > 100) {
-                            esCampoValido = false;
-                            errorMessage = "El peso debe ser mayor a 0 y menor a 100 kg";
-                        }
-                    } catch (NumberFormatException e) {
-                        esCampoValido = false;
-                        errorMessage = "Ingrese un número válido (ej. 34.5)";
-                    }
-                }
-            } else if (component instanceof JComboBox<?> comboBox) {
-                if (comboBox.getSelectedItem() == null) {
-                    esCampoValido = false;
-                    errorMessage = "Seleccione una opción";
-                }
-            }
-
-            if (esCampoValido) {
-                component.putClientProperty("JComponent.outline", null);
-                component.setToolTipText(null);
-            } else {
-                component.putClientProperty("JComponent.outline", "error");
-                component.setToolTipText(errorMessage);
-                esValido = false;
-            }
-        }
-        return esValido;
     }
 
     private void configurarTabla() {
@@ -192,7 +139,7 @@ public class FPartos extends javax.swing.JFrame {
 
         String sql = "SELECT id_animal, foto FROM animales WHERE id_animal IN (" + idMadre + ", " + idPadre + ", " + idCria + ")";
 
-        try (java.sql.Statement st = cnx.getCon().createStatement(); java.sql.ResultSet rs = st.executeQuery(sql)) {
+        try (Statement st = cnx.getCon().createStatement(); ResultSet rs = st.executeQuery(sql)) {
 
             while (rs.next()) {
                 int id = rs.getInt("id_animal");
@@ -219,6 +166,41 @@ public class FPartos extends javax.swing.JFrame {
         } catch (Exception e) {
             System.out.println("Error al cargar fotos: " + e.getMessage());
         }
+    }
+    
+    private void cargarEstadisticasRancho() {
+        String sql = "SELECT estado_nacimiento, COUNT(*) AS total, ROUND(AVG(peso_nacer), 2) AS peso_promedio "
+                   + "FROM historial_partos_crias "
+                   + "WHERE id_rancho = " + idRanchoActual + " "
+                   + "GROUP BY estado_nacimiento";
+
+        ArrayList<ArrayList<String>> datos = cnx.consultar(sql);
+
+        int vivas = 0;
+        int muertas = 0;
+        double sumaPesos = 0.0;
+
+        for (int i = 1; i < datos.size(); i++) {
+            String estado = datos.get(i).get(0);
+            int cantidad = Integer.parseInt(datos.get(i).get(1));
+            double promedio = Double.parseDouble(datos.get(i).get(2));
+
+            if ("VIVA".equals(estado)) {
+                vivas = cantidad;
+            } else if ("MUERTA".equals(estado)) {
+                muertas = cantidad;
+            }
+            sumaPesos += (cantidad * promedio);
+        }
+
+        int total = vivas + muertas;
+        double promedioGeneral = (total > 0) ? (sumaPesos / total) : 0.0;
+        String sentenciaViva = vivas == 1 ? " Viva" : " Vivas";
+        String sentenciaMuerta = muertas == 1 ? " Muerta" : " Muertas";
+
+        labelTotalCrias.setText(String.valueOf(total));
+        labelVivasMuertas.setText(vivas + sentenciaViva + " / " + muertas + sentenciaMuerta);
+        labelPesoPromedio.setText(String.format("%.2f kg", promedioGeneral));
     }
 
     private int registrarParto() {
@@ -334,6 +316,15 @@ public class FPartos extends javax.swing.JFrame {
         comboBoxRancho = new javax.swing.JComboBox<>();
         buttonParto = new javax.swing.JButton();
         buttonEliminarParto = new javax.swing.JButton();
+        panelTarjetaTotal = new javax.swing.JPanel();
+        jLabel1 = new javax.swing.JLabel();
+        labelTotalCrias = new javax.swing.JLabel();
+        panelTarjetaTotal1 = new javax.swing.JPanel();
+        jLabel3 = new javax.swing.JLabel();
+        labelVivasMuertas = new javax.swing.JLabel();
+        panelTarjetaTotal2 = new javax.swing.JPanel();
+        jLabel17 = new javax.swing.JLabel();
+        labelPesoPromedio = new javax.swing.JLabel();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
 
@@ -580,6 +571,87 @@ public class FPartos extends javax.swing.JFrame {
         buttonEliminarParto.setText("Eliminar Parto");
         buttonEliminarParto.addActionListener(this::buttonEliminarPartoActionPerformed);
 
+        panelTarjetaTotal.setPreferredSize(new java.awt.Dimension(146, 100));
+
+        jLabel1.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+        jLabel1.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        jLabel1.setText("Total Crías");
+
+        labelTotalCrias.setFont(new java.awt.Font("Segoe UI", 1, 24)); // NOI18N
+        labelTotalCrias.setForeground(new java.awt.Color(27, 45, 149));
+        labelTotalCrias.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+
+        javax.swing.GroupLayout panelTarjetaTotalLayout = new javax.swing.GroupLayout(panelTarjetaTotal);
+        panelTarjetaTotal.setLayout(panelTarjetaTotalLayout);
+        panelTarjetaTotalLayout.setHorizontalGroup(
+            panelTarjetaTotalLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(labelTotalCrias, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addComponent(jLabel1, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, 146, Short.MAX_VALUE)
+        );
+        panelTarjetaTotalLayout.setVerticalGroup(
+            panelTarjetaTotalLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(panelTarjetaTotalLayout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(jLabel1)
+                .addGap(18, 18, 18)
+                .addComponent(labelTotalCrias, javax.swing.GroupLayout.PREFERRED_SIZE, 31, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(25, Short.MAX_VALUE))
+        );
+
+        panelTarjetaTotal1.setPreferredSize(new java.awt.Dimension(146, 100));
+
+        jLabel3.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+        jLabel3.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        jLabel3.setText("Vivas / Muertas");
+
+        labelVivasMuertas.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+        labelVivasMuertas.setForeground(new java.awt.Color(27, 45, 149));
+        labelVivasMuertas.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+
+        javax.swing.GroupLayout panelTarjetaTotal1Layout = new javax.swing.GroupLayout(panelTarjetaTotal1);
+        panelTarjetaTotal1.setLayout(panelTarjetaTotal1Layout);
+        panelTarjetaTotal1Layout.setHorizontalGroup(
+            panelTarjetaTotal1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(labelVivasMuertas, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addComponent(jLabel3, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, 146, Short.MAX_VALUE)
+        );
+        panelTarjetaTotal1Layout.setVerticalGroup(
+            panelTarjetaTotal1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(panelTarjetaTotal1Layout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(jLabel3)
+                .addGap(18, 18, 18)
+                .addComponent(labelVivasMuertas, javax.swing.GroupLayout.PREFERRED_SIZE, 31, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(25, Short.MAX_VALUE))
+        );
+
+        panelTarjetaTotal2.setPreferredSize(new java.awt.Dimension(146, 100));
+
+        jLabel17.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+        jLabel17.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        jLabel17.setText("Peso Promedio");
+
+        labelPesoPromedio.setFont(new java.awt.Font("Segoe UI", 1, 24)); // NOI18N
+        labelPesoPromedio.setForeground(new java.awt.Color(27, 45, 149));
+        labelPesoPromedio.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+
+        javax.swing.GroupLayout panelTarjetaTotal2Layout = new javax.swing.GroupLayout(panelTarjetaTotal2);
+        panelTarjetaTotal2.setLayout(panelTarjetaTotal2Layout);
+        panelTarjetaTotal2Layout.setHorizontalGroup(
+            panelTarjetaTotal2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(labelPesoPromedio, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addComponent(jLabel17, javax.swing.GroupLayout.DEFAULT_SIZE, 146, Short.MAX_VALUE)
+        );
+        panelTarjetaTotal2Layout.setVerticalGroup(
+            panelTarjetaTotal2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(panelTarjetaTotal2Layout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(jLabel17)
+                .addGap(18, 18, 18)
+                .addComponent(labelPesoPromedio, javax.swing.GroupLayout.PREFERRED_SIZE, 31, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(25, Short.MAX_VALUE))
+        );
+
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
         layout.setHorizontalGroup(
@@ -597,7 +669,16 @@ public class FPartos extends javax.swing.JFrame {
                                 .addContainerGap()
                                 .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                            .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addGroup(layout.createSequentialGroup()
+                                .addGap(6, 6, 6)
+                                .addComponent(panelTarjetaTotal, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                                .addComponent(panelTarjetaTotal1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addGap(40, 40, 40)
+                                .addComponent(panelTarjetaTotal2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addGap(16, 16, 16))))
                     .addGroup(layout.createSequentialGroup()
                         .addGap(26, 26, 26)
                         .addComponent(buttonParto)
@@ -616,7 +697,17 @@ public class FPartos extends javax.swing.JFrame {
                             .addComponent(comboBoxRancho, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                         .addGap(18, 18, 18)
                         .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addGroup(layout.createSequentialGroup()
+                        .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addGroup(layout.createSequentialGroup()
+                                .addGap(14, 14, 14)
+                                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                    .addComponent(panelTarjetaTotal, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                    .addComponent(panelTarjetaTotal1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                            .addGroup(layout.createSequentialGroup()
+                                .addGap(18, 18, 18)
+                                .addComponent(panelTarjetaTotal2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(buttonParto)
@@ -634,6 +725,7 @@ public class FPartos extends javax.swing.JFrame {
 
             cargarServiciosPendientes();
             cargarTablaPartos();
+            cargarEstadisticasRancho();
             limpiarCampos();
         }
     }//GEN-LAST:event_comboBoxRanchoActionPerformed
@@ -654,6 +746,8 @@ public class FPartos extends javax.swing.JFrame {
                 buttonParto.setText("Registrar Parto");
             }
         }
+
+        cargarEstadisticasRancho();
     }//GEN-LAST:event_buttonPartoActionPerformed
 
     private void labelFotoMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_labelFotoMouseClicked
@@ -710,6 +804,7 @@ public class FPartos extends javax.swing.JFrame {
                 cargarServiciosPendientes();
                 limpiarCampos();
                 cargarTablaPartos();
+                cargarEstadisticasRancho();
                 buttonParto.setText("Registrar Parto");
             }
         }
@@ -829,6 +924,62 @@ public class FPartos extends javax.swing.JFrame {
         labelFoto.setEnabled(habilitar);
     }
 
+    public boolean validarCampos() {
+        boolean esValido = true;
+
+        for (JComponent component : camposValidar) {
+            boolean esCampoValido = true;
+            String errorMessage = "";
+
+            // Si está deshabilitado limpiar y saltar
+            if (!component.isEnabled()) {
+                component.putClientProperty("JComponent.outline", null);
+                component.setToolTipText(null);
+                continue;
+            }
+
+            if (component instanceof JTextField textField) {
+                String text = textField.getText().trim();
+
+                if (component == formattedFecha) {
+                    if (datePicker.getSelectedDate() == null || text.isEmpty()) {
+                        esCampoValido = false;
+                        errorMessage = "Seleccione una fecha válida en el calendario";
+                    }
+                } else if (text.isEmpty()) {
+                    esCampoValido = false;
+                    errorMessage = "Este campo es obligatorio";
+                } else if (component == textFieldPeso) {
+                    try {
+                        double peso = Double.parseDouble(text);
+                        if (peso <= 0 || peso > 100) {
+                            esCampoValido = false;
+                            errorMessage = "El peso debe ser mayor a 0 y menor a 100 kg";
+                        }
+                    } catch (NumberFormatException e) {
+                        esCampoValido = false;
+                        errorMessage = "Ingrese un número válido (ej. 34.5)";
+                    }
+                }
+            } else if (component instanceof JComboBox<?> comboBox) {
+                if (comboBox.getSelectedItem() == null) {
+                    esCampoValido = false;
+                    errorMessage = "Seleccione una opción";
+                }
+            }
+
+            if (esCampoValido) {
+                component.putClientProperty("JComponent.outline", null);
+                component.setToolTipText(null);
+            } else {
+                component.putClientProperty("JComponent.outline", "error");
+                component.setToolTipText(errorMessage);
+                esValido = false;
+            }
+        }
+        return esValido;
+    }
+
     /**
      * @param args the command line arguments
      */
@@ -858,12 +1009,15 @@ public class FPartos extends javax.swing.JFrame {
     private javax.swing.JComboBox<String> comboBoxSexo;
     private javax.swing.JComboBox<String> comboBoxTipo;
     private javax.swing.JFormattedTextField formattedFecha;
+    private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel10;
     private javax.swing.JLabel jLabel11;
     private javax.swing.JLabel jLabel12;
     private javax.swing.JLabel jLabel13;
     private javax.swing.JLabel jLabel14;
     private javax.swing.JLabel jLabel15;
+    private javax.swing.JLabel jLabel17;
+    private javax.swing.JLabel jLabel3;
     private javax.swing.JLabel jLabel4;
     private javax.swing.JLabel jLabel5;
     private javax.swing.JLabel jLabel6;
@@ -879,6 +1033,12 @@ public class FPartos extends javax.swing.JFrame {
     private javax.swing.JLabel labelFotoCria;
     private javax.swing.JLabel labelFotoMadre;
     private javax.swing.JLabel labelFotoPadre;
+    private javax.swing.JLabel labelPesoPromedio;
+    private javax.swing.JLabel labelTotalCrias;
+    private javax.swing.JLabel labelVivasMuertas;
+    private javax.swing.JPanel panelTarjetaTotal;
+    private javax.swing.JPanel panelTarjetaTotal1;
+    private javax.swing.JPanel panelTarjetaTotal2;
     private javax.swing.JTable tableCrias;
     private javax.swing.JTextArea textAreaObservaciones;
     private javax.swing.JTextField textFieldArete;
