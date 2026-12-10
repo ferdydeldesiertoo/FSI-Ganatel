@@ -35,6 +35,7 @@ public class FPartos extends javax.swing.JFrame {
     public FPartos() {
         initComponents();
         setLocationRelativeTo(null);
+        Conexion2.aplicarIconoApp(this);
         setTitle("Gestión de Partos");
         
         camposValidar = new JComponent[]{

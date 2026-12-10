@@ -18,6 +18,7 @@ import javax.swing.table.TableColumn;
 
 import java.io.File;
 import java.io.InputStream;
+import java.net.URL;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Calendar;
@@ -337,6 +338,15 @@ public class Conexion2 {
             }
         }
         return resultado;
+    }
+    
+    public static void aplicarIconoApp(java.awt.Window ventana) {
+        URL url = Conexion2.class.getResource("/imagenes/icono_ganatel.png");
+        if (url != null) {
+            ventana.setIconImage(new javax.swing.ImageIcon(url).getImage());
+        } else {
+            System.out.println("No se encontró el ícono en /imagenes/icono.png");
+        }
     }
 
     //--------------------------------------------------------------------------
