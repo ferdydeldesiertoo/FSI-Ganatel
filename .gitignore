@@ -1,4 +1,9 @@
+# IntelliJ IDEA
 .idea/
+out/
+*.iml
+
+# NetBeans
 nbproject/private/
 build/
 dist/
