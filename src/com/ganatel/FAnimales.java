@@ -24,7 +24,7 @@ public class FAnimales extends javax.swing.JFrame {
         setLocationRelativeTo(this);
         setIconImage(icono.getImage());
         jAnimales.setRowHeight(30);
-
+        Conexion2.aplicarIconoApp(this);
         cnx = new Conexion2();
         if (cnx.conectar("localhost", "ganatel", "root", "") == 1) {
             permitidos = cnx.obtenerDato(String.format(QuerisAnimales.ranchos_usuario, idUsuario, idUsuario));
