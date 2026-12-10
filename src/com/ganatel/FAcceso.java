@@ -19,6 +19,7 @@ public class FAcceso extends javax.swing.JFrame {
     public FAcceso() {
         initComponents();
         setLocationRelativeTo(this);
+        Conexion2.aplicarIconoApp(this);
         ImageIcon iconoOriginal = new ImageIcon(getClass().getResource("/imagenes/IN.jpg"));
         Image imgEscalada = iconoOriginal.getImage().getScaledInstance(
                 LLogo.getWidth(), LLogo.getHeight(), Image.SCALE_SMOOTH);
@@ -158,7 +159,7 @@ public class FAcceso extends javax.swing.JFrame {
 //                fan.setVisible(true);
                 break;
             case "VETERINARIO":
-                 FPartos fp = new FPartos();
+                 FPartos fp = new FPartos(id);
                 cnx.desconectar();
                 this.dispose();
                 fp.setVisible(true);

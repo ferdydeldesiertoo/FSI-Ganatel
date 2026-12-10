@@ -7,6 +7,7 @@ package com.ganatel;
 import com.formdev.flatlaf.FlatLightLaf;
 import java.awt.Color;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import javax.swing.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
@@ -32,10 +33,12 @@ public class FPartos extends javax.swing.JFrame {
     /**
      * Creates new form FPartos
      */
-    public FPartos() {
+    public FPartos(int idVeterinarioActual) {
         initComponents();
         setLocationRelativeTo(null);
+        Conexion2.aplicarIconoApp(this);
         setTitle("Gestión de Partos");
+        this.idVeterinarioActual = idVeterinarioActual;
         
         camposValidar = new JComponent[]{
                 comboBoxHembra,
@@ -59,7 +62,6 @@ public class FPartos extends javax.swing.JFrame {
         cargarServiciosPendientes();
         configurarCalendario();
         configurarTabla();
-        
     }
 
     private void configurarCalendario() {
@@ -748,18 +750,18 @@ public class FPartos extends javax.swing.JFrame {
 
         int idMadre = 0;
         int idPadre = 0;
-        var datosVista = cnx.consultar(
+        ArrayList<ArrayList<String>> datosVista = cnx.consultar(
                 "SELECT observaciones, id_madre, id_padre FROM historial_partos_crias WHERE id_cria = " + idCriaSeleccionada
         );
         if (datosVista.size() > 1) {
-            var reg = datosVista.get(1);
+            ArrayList<String> reg = datosVista.get(1);
             textAreaObservaciones.setText(reg.get(0) != null ? reg.get(0) : "");
             idMadre = Integer.parseInt(reg.get(1));
             idPadre = (reg.get(2) != null) ? Integer.parseInt(reg.get(2)) : 0;
         }
 
         if (idAnimalCria != 0) {
-            var datosCria = cnx.consultar("SELECT numero_arete, nombre FROM animales WHERE id_animal = " + idAnimalCria);
+            ArrayList<ArrayList<String>> datosCria = cnx.consultar("SELECT numero_arete, nombre FROM animales WHERE id_animal = " + idAnimalCria);
             if (datosCria.size() > 1) {
                 textFieldArete.setText(datosCria.get(1).get(0));
                 textFieldNombre.setText(datosCria.get(1).get(1));
@@ -844,7 +846,7 @@ public class FPartos extends javax.swing.JFrame {
         //</editor-fold>
 
         /* Create and display the form */
-        java.awt.EventQueue.invokeLater(() -> new FPartos().setVisible(true));
+        java.awt.EventQueue.invokeLater(() -> new FPartos(4).setVisible(true)); //dato hardcodeado solo de prueba
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
