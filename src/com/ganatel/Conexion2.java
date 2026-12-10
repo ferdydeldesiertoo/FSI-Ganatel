@@ -133,19 +133,29 @@ public class Conexion2 {
             //agregar renglones con los datos
             int renglon = 0;
             while (rs.next()) {
-                modelo.insertRow(renglon, new String[rsm.getColumnCount()]);
+                modelo.insertRow(renglon, new Object[rsm.getColumnCount()]);
                 for (int k = 1; k <= rsm.getColumnCount(); k++) {
+                    
                     if (rsm.getColumnType(k) == -4) { //tipo blob de imagen
                         int w = malla.getColumnModel().getColumn(k - 1).getWidth();
                         int h = malla.getRowHeight();
+                        
                         malla.getColumnModel().getColumn(k - 1).setCellRenderer(new ImageRenderer(w, h));
-                        modelo.setValueAt(new ImageIcon(rs.getBytes(k)), renglon, k - 1);
+                        
+                        byte[] imgBytes = rs.getBytes(k);
+                        if (imgBytes != null && imgBytes.length > 0) {
+                            modelo.setValueAt(new ImageIcon(imgBytes), renglon, k - 1);
+                        } else {
+                            modelo.setValueAt(null, renglon, k - 1);
+                        }
+                        
                     } else { //cualquier otro tipo que se puede manejar como cadena
                         modelo.setValueAt(rs.getString(k), renglon, k - 1);
                     }
                 }
                 renglon++;
             }
+            correcta = 1;
         } catch (SQLException ex) {
             correcta = 0;
             System.out.println(ex.getMessage());
