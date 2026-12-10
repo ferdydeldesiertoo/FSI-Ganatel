@@ -13,7 +13,7 @@ public class FAcceso extends javax.swing.JFrame {
 
     String rol = "SELECT rol FROM usuarios WHERE username = '%s' AND password = '%s' AND activo = 1 ";
     String id_consulta = "SELECT id_usuario FROM usuarios WHERE username = '%s' AND password = '%s'  AND activo = 1 ";
-
+    
     int intentos = 0;
 
     public FAcceso() {
@@ -140,7 +140,8 @@ public class FAcceso extends javax.swing.JFrame {
         String tipo = cnx.obtenerDato(sql);
 
         String sql_id = String.format(id_consulta, usr, nip);
-        int id = Integer.parseInt(cnx.obtenerDato(sql_id));
+        String datoId = cnx.obtenerDato(sql_id);
+        int id = (datoId != null && !datoId.isEmpty()) ? Integer.parseInt(datoId) : 0;
 
         switch (tipo) {
 
