@@ -61,6 +61,11 @@ public class FAcceso extends javax.swing.JFrame {
         });
 
         BCancelar.setText("CANCELAR");
+        BCancelar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BCancelarActionPerformed(evt);
+            }
+        });
 
         jLabel5.setFont(new java.awt.Font("Segoe UI", 1, 16)); // NOI18N
         jLabel5.setText("INICIAR SESION");
@@ -136,7 +141,6 @@ public class FAcceso extends javax.swing.JFrame {
 
         String sql_id = String.format(id_consulta, usr, nip);
         int id = Integer.parseInt(cnx.obtenerDato(sql_id));
-        
 
         switch (tipo) {
 
@@ -153,13 +157,13 @@ public class FAcceso extends javax.swing.JFrame {
                 fan.setVisible(true);
                 break;
             case "TECNICO":
-//                 FTecnico fan = new FTecnico();
+                JFReproducciónyServicios JRY = new JFReproducciónyServicios(id);
                 cnx.desconectar();
                 this.dispose();
-//                fan.setVisible(true);
+                JRY.setVisible(true);
                 break;
             case "VETERINARIO":
-                 FPartos fp = new FPartos(id);
+                FPartos fp = new FPartos(id);
                 cnx.desconectar();
                 this.dispose();
                 fp.setVisible(true);
@@ -176,6 +180,10 @@ public class FAcceso extends javax.swing.JFrame {
 
         }
     }//GEN-LAST:event_BAceptarActionPerformed
+
+    private void BCancelarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BCancelarActionPerformed
+        System.exit(0);
+    }//GEN-LAST:event_BCancelarActionPerformed
 
     /**
      * @param args the command line arguments
