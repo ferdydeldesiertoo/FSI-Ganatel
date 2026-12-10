@@ -1,9 +1,11 @@
 package com.ganatel;
 
+import com.formdev.flatlaf.FlatLightLaf;
 import com.ganatel.Conexion2;
 import java.awt.Image;
 import javax.swing.ImageIcon;
 import javax.swing.JOptionPane;
+import javax.swing.UIManager;
 
 public class FAcceso extends javax.swing.JFrame {
 
@@ -132,7 +134,7 @@ public class FAcceso extends javax.swing.JFrame {
         String tipo = cnx.obtenerDato(sql);
 
         String sql_id = String.format(id_consulta, usr, nip);
-        String id = cnx.obtenerDato(sql_id);
+        int id = Integer.parseInt(cnx.obtenerDato(sql_id));
         
 
         switch (tipo) {
@@ -144,7 +146,7 @@ public class FAcceso extends javax.swing.JFrame {
                 fa.setVisible(true);
                 break;
             case "ENCARGADO":
-                FAnimales fan = new FAnimales();
+                FAnimales fan = new FAnimales(id);
                 cnx.desconectar();
                 this.dispose();
                 fan.setVisible(true);
@@ -184,20 +186,9 @@ public class FAcceso extends javax.swing.JFrame {
          * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
          */
         try {
-            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
-                if ("Nimbus".equals(info.getName())) {
-                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
-                    break;
-                }
-            }
-        } catch (ClassNotFoundException ex) {
-            java.util.logging.Logger.getLogger(FAcceso.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (InstantiationException ex) {
-            java.util.logging.Logger.getLogger(FAcceso.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (IllegalAccessException ex) {
-            java.util.logging.Logger.getLogger(FAcceso.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (javax.swing.UnsupportedLookAndFeelException ex) {
-            java.util.logging.Logger.getLogger(FAcceso.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
+            UIManager.setLookAndFeel(new FlatLightLaf());
+        } catch (Exception ex) {
+            System.out.println("Error al cargar la libreria FlatLab");
         }
         //</editor-fold>
         //</editor-fold>
