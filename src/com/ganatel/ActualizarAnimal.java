@@ -36,7 +36,7 @@ public class ActualizarAnimal extends javax.swing.JFrame {
         initComponents();
         this.idAnimal = idAnimal;
         setLocationRelativeTo(null);
-        
+
         LID.setText("ID del animal: " + idAnimal);
 
         cnx = new Conexion2();
@@ -53,7 +53,7 @@ public class ActualizarAnimal extends javax.swing.JFrame {
             return;
         }
         idRancho = Integer.parseInt(dato);
-        
+
         String nombreRancho = cnx.obtenerDato("SELECT nombre FROM ranchos WHERE id_rancho = " + idRancho);
         setTitle("ACTUALIZACION DE ANIMAL -> " + nombreRancho);
         cargarCombos();
@@ -71,10 +71,9 @@ public class ActualizarAnimal extends javax.swing.JFrame {
     private void cargarEstado() {
         String[] estados;
         if (cmbSexoAct.getSelectedItem().toString().equals("MACHO")) {
-            estados = new String[]{"SEMENTAL", "CRIA"};
-
+            estados = new String[]{"SEMENTAL", "CRIA", "INACTIVO"};
         } else {
-            estados = new String[]{"CRIA", "VACIA", "SERVIDA", "GESTANTE", "LACTANDO"};
+            estados = new String[]{"CRIA", "VACIA", "SERVIDA", "GESTANTE", "LACTANDO", "INACTIVO"};
         }
         cmbEstadoAct.setModel(new DefaultComboBoxModel<>(estados));
     }
@@ -106,12 +105,12 @@ public class ActualizarAnimal extends javax.swing.JFrame {
                 "SELECT numero_arete, nombre, sexo, raza, fecha_nacimiento, peso_actual, "
                 + "estado_reproductivo, arete_madre, arete_padre "
                 + "FROM vista_inventario_ganado WHERE id_animal = " + idAnimal);
-        if (datos.isEmpty()) {
+        if (datos.size() < 2) {
             JOptionPane.showMessageDialog(this, "No se encontró el animal");
             volver();
             return;
         }
-        ArrayList<String> array = datos.get(0);
+        ArrayList<String> array = datos.get(1);
 
         TAreteAct.setText(array.get(0));
         TNombreAct.setText(array.get(1) == null ? "" : array.get(1));
